@@ -665,9 +665,11 @@
 }
 
 .workNav {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  /* Two equal columns, so long titles can never push into each other:
+     each side gets half the row and truncates within it. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
   border-top: 0.5px solid var(--rim);
   padding-top: 2.5rem;
   gap: 1.5rem;
@@ -677,14 +679,14 @@
   display: flex;
   align-items: center;
   gap: 0.9rem;
-  max-width: 45%;
+  min-width: 0;
   padding: 0;
   color: var(--muted);
   transition: color 0.3s;
 }
 
 .navNext {
-  flex-direction: row-reverse;
+  justify-self: end;
 }
 
 .navArrow {
@@ -726,10 +728,16 @@
 .navTitle {
   font-family: var(--ff-serif);
   font-size: 1rem;
+  line-height: 1.35;
   color: var(--text);
-  white-space: nowrap;
+  /* Wrap onto a second line before truncating, so most titles stay
+     readable on phones instead of collapsing into an ellipsis. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   transition: color 0.3s;
 }
 

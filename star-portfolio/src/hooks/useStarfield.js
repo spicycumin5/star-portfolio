@@ -46,10 +46,25 @@ export function useStarfield(canvasRef, pathname) {
     let W = 0
     let H = 0
 
+    // On touch devices the browser's URL bar slides in and out as the
+    // page scrolls, firing resize with a slightly different height each
+    // time. Re-randomizing the field on every one of those made the stars
+    // jump around, so on coarse pointers the canvas is sized once to the
+    // full screen height (it just runs under the bars) and only rebuilds
+    // when the width actually changes, e.g. on rotation.
+    const coarse = window.matchMedia('(pointer: coarse)').matches
+
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      W = window.innerWidth
-      H = window.innerHeight
+      const nextW = window.innerWidth
+      let nextH = window.innerHeight
+      if (coarse) {
+        nextH = Math.max(nextH, window.screen?.height || 0, window.screen?.width || 0)
+        if (nextW === W && nextH <= H) return
+        nextH = Math.max(nextH, H)
+      }
+      W = nextW
+      H = nextH
       canvas.width = Math.round(W * dpr)
       canvas.height = Math.round(H * dpr)
       canvas.style.width = `${W}px`
