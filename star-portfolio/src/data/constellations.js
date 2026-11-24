@@ -30,7 +30,7 @@
 
 export const WORLD = { w: 480, h: 300 }
 
-export const HOME_CAMERA = { x: 240, y: 150, zoom: 1 }
+export const HOME_CAMERA = { x: 240, y: 150, zoom: 0.8 }
 
 export const CONSTELLATIONS = {
   music: {

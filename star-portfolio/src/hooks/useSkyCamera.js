@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef } from 'react'
 // A 2D camera over the constellation world. The screen is a window of
 // `baseView` sky units across (at zoom 1) onto a world much larger than
 // that; the visitor pans it by dragging, wheeling, swiping or with the
-// arrow keys, and it drifts slowly on its own when left alone.
+// arrow keys, zooms it by pinching, ctrl+wheel, +/- keys or zoomBy(), and
+// it drifts slowly on its own when left alone.
 //
 // Everything lives in refs and runs in one requestAnimationFrame loop —
 // nothing here touches React state, so panning never re-renders the
@@ -21,6 +22,8 @@ const WHEEL_TAU = 140 // ms; wheel panning eases toward its target by this
 const IDLE_AFTER = 4000 // ms without input before the sky starts to drift
 const IDLE_RAMP = 2000 // ms to reach full drift speed
 const IDLE_SPEED = 0.0005 // units/ms
+const ZOOM_STEP = 1.35 // factor per +/- press or button click
+const ZOOM_MS = 260 // ms for a stepped zoom to ease in
 const PERSIST_DEBOUNCE = 300
 const STORAGE_KEY = 'skyCamera'
 
@@ -50,7 +53,7 @@ export function useSkyCamera({
   world,
   initial,
   baseView = 160,
-  zoomRange = [0.75, 1.6],
+  zoomRange = [0.45, 1.8],
   reducedMotion = false,
   onFrame,
 }) {
@@ -82,6 +85,9 @@ export function useSkyCamera({
         dragged: false,
         type: 'mouse',
       },
+      // Live touch points (id -> client x/y), for two-finger pinch.
+      pointers: new Map(),
+      pinch: { active: false, startDist: 1, startZoom: 1, world: { x: 0, y: 0 } },
       keys: new Set(),
       lastInteract: 0,
       driftAngle: 0,
@@ -333,11 +339,18 @@ export function useSkyCamera({
         )
       },
       flyTo(target, ms = 900) {
-        const { minX, maxX, minY, maxY } = s.bounds
+        const zoom = clamp(target.zoom ?? s.cam.zoom, zoomRange[0], zoomRange[1])
+        // Clamp against the bounds the camera will have at the end zoom.
+        const { cw, ch } = s.view
+        const long = baseView / zoom
+        const vw = cw >= ch ? long : (long * cw) / ch
+        const vh = (vw * ch) / cw
+        const bx = vw >= world.w ? [world.w / 2, world.w / 2] : [vw / 2, world.w - vw / 2]
+        const by = vh >= world.h ? [world.h / 2, world.h / 2] : [vh / 2, world.h - vh / 2]
         const to = {
-          x: clamp(target.x, minX, maxX),
-          y: clamp(target.y, minY, maxY),
-          zoom: clamp(target.zoom ?? s.cam.zoom, zoomRange[0], zoomRange[1]),
+          x: clamp(target.x, bx[0], bx[1]),
+          y: clamp(target.y, by[0], by[1]),
+          zoom,
         }
         s.vel.x = 0
         s.vel.y = 0
@@ -357,6 +370,23 @@ export function useSkyCamera({
         s.fly = { from: { ...s.cam }, to, start: performance.now(), ms }
         markDirty()
       },
+      // Stepped zoom about the screen's center (or a given screen point),
+      // eased. Repeated calls stack on the zoom already underway.
+      zoomBy(factor, ms = ZOOM_MS) {
+        if (s.frozen) return
+        const fromZoom = s.fly ? s.fly.to.zoom : s.cam.zoom
+        const zoom = clamp(fromZoom * factor, zoomRange[0], zoomRange[1])
+        const center = s.fly ? s.fly.to : s.cam
+        noteInteraction()
+        this.flyTo({ x: center.x, y: center.y, zoom }, ms)
+      },
+      zoomTo(zoom, ms = ZOOM_MS) {
+        if (s.frozen) return
+        const center = s.fly ? s.fly.to : s.cam
+        noteInteraction()
+        this.flyTo({ x: center.x, y: center.y, zoom }, ms)
+      },
+      zoomRange,
       freeze() {
         s.frozen = true
         s.fly = null
@@ -406,11 +436,40 @@ export function useSkyCamera({
     s.dirty = true
 
     // ── Pointer: drag to pan ──
+    function pinchMetrics() {
+      const [a, b] = [...s.pointers.values()]
+      const rect = el.getBoundingClientRect()
+      return {
+        mx: (a.x + b.x) / 2 - rect.left,
+        my: (a.y + b.y) / 2 - rect.top,
+        dist: Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1),
+      }
+    }
+
     function onPointerDown(e) {
       if (e.button !== 0 || s.frozen) return
       // Buttons inside the sky (the strip's View) handle their own clicks;
       // a press on them should never turn into a drag.
       if (e.target.closest('button')) return
+      if (e.pointerType === 'touch') {
+        s.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+        // A second finger turns the drag into a pinch.
+        if (s.pointers.size === 2) {
+          const { mx, my, dist } = pinchMetrics()
+          s.pinch.active = true
+          s.pinch.startDist = dist
+          s.pinch.startZoom = s.cam.zoom
+          s.pinch.world = camera.unproject(mx, my)
+          s.drag.active = false
+          s.drag.dragged = true
+          s.vel.x = 0
+          s.vel.y = 0
+          s.wheelTarget = null
+          noteInteraction(e.timeStamp)
+          return
+        }
+        if (s.pointers.size > 2) return
+      }
       const d = s.drag
       d.active = true
       d.pointerId = e.pointerId
@@ -430,6 +489,21 @@ export function useSkyCamera({
     }
 
     function onPointerMove(e) {
+      if (s.pointers.has(e.pointerId)) s.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (s.pinch.active) {
+        if (s.pointers.size < 2 || !s.pointers.has(e.pointerId)) return
+        // Zoom by the change in finger spread, keeping the sky point that
+        // started under the fingers' midpoint under it (so it pans too).
+        const { mx, my, dist } = pinchMetrics()
+        s.cam.zoom = clamp(s.pinch.startZoom * (dist / s.pinch.startDist), zoomRange[0], zoomRange[1])
+        updateView()
+        const { scale, cw, ch } = s.view
+        s.cam.x = s.pinch.world.x - (mx - cw / 2) / scale
+        s.cam.y = s.pinch.world.y - (my - ch / 2) / scale
+        clampCam()
+        markDirty()
+        return
+      }
       const d = s.drag
       if (!d.active || e.pointerId !== d.pointerId) return
       const dx = e.clientX - d.lastX
@@ -484,6 +558,31 @@ export function useSkyCamera({
 
     function onPointerUp(e) {
       const d = s.drag
+      s.pointers.delete(e.pointerId)
+      if (s.pinch.active) {
+        if (s.pointers.size >= 2) return
+        s.pinch.active = false
+        persistLater()
+        // The finger left behind carries on as a drag.
+        const rest = [...s.pointers.entries()][0]
+        if (rest) {
+          const [id, p] = rest
+          d.active = true
+          d.pointerId = id
+          d.lastX = p.x
+          d.lastY = p.y
+          d.lastT = e.timeStamp
+          d.raw.x = s.cam.x
+          d.raw.y = s.cam.y
+          d.moved = true
+          d.dragged = true
+          s.vel.x = 0
+          s.vel.y = 0
+        }
+        s.lastInteract = e.timeStamp
+        markDirty()
+        return
+      }
       if (!d.active || e.pointerId !== d.pointerId) return
       d.active = false
       d.dragged = d.moved
@@ -566,6 +665,23 @@ export function useSkyCamera({
 
     // ── Keyboard: arrows pan while focus is inside the sky ──
     function onKeyDown(e) {
+      if (!s.frozen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === '+' || e.key === '=') {
+          e.preventDefault()
+          camera.zoomBy(ZOOM_STEP)
+          return
+        }
+        if (e.key === '-' || e.key === '_') {
+          e.preventDefault()
+          camera.zoomBy(1 / ZOOM_STEP)
+          return
+        }
+        if (e.key === '0') {
+          e.preventDefault()
+          camera.zoomTo(initial.zoom ?? 1)
+          return
+        }
+      }
       const dir = ARROWS[e.key]
       if (!dir || s.frozen) return
       e.preventDefault()

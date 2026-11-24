@@ -39,6 +39,10 @@ const LINE_WIDTH_PX = 0.75
 const NARROW_MAX_WIDTH = 700
 // The camera shows this many sky units across at zoom 1 (landscape).
 const BASE_VIEW = 160
+// How far the visitor can zoom out / in (1 = BASE_VIEW across).
+const ZOOM_RANGE = [0.45, 1.8]
+// Factor per click of the zoom buttons.
+const ZOOM_STEP = 1.35
 // Edge markers stay this far inside the frame: clear of the HUD at the
 // top, the hover strip at the bottom, and the window edges at the sides.
 const MARKER_INSET = { top: 128, right: 28, bottom: 104, left: 28 }
@@ -82,6 +86,8 @@ export default function ConstellationView({ works, activeFilter }) {
   const lineRefs = useRef([])
   const markerRefs = useRef([])
   const chevronRefs = useRef([])
+  const zoomInRef = useRef(null)
+  const zoomOutRef = useRef(null)
   const markerSizes = useRef([])
   // Line width in viewBox units for the reveal trace — see the line JSX.
   const revealStrokeRef = useRef(0)
@@ -162,6 +168,9 @@ export default function ConstellationView({ works, activeFilter }) {
         if (chevron) chevron.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`
       }
 
+      if (zoomInRef.current) zoomInRef.current.disabled = cam.zoom >= ZOOM_RANGE[1] - 1e-3
+      if (zoomOutRef.current) zoomOutRef.current.disabled = cam.zoom <= ZOOM_RANGE[0] + 1e-3
+
       container.classList.toggle(styles.docked, docked)
       if (vignetteRef.current) vignetteRef.current.style.opacity = dockProgress
 
@@ -179,6 +188,7 @@ export default function ConstellationView({ works, activeFilter }) {
     world: WORLD,
     initial: HOME_CAMERA,
     baseView: BASE_VIEW,
+    zoomRange: ZOOM_RANGE,
     reducedMotion,
     onFrame,
   })
@@ -212,8 +222,9 @@ export default function ConstellationView({ works, activeFilter }) {
       mountedRef.current = true
       return
     }
+    // Keeps whatever zoom the visitor has chosen.
     const target = activeFilter === 'all' ? HOME_CAMERA : anchors[activeFilter]
-    if (target) camera.flyTo(target)
+    if (target) camera.flyTo({ x: target.x, y: target.y })
   }, [activeFilter, anchors, camera])
 
   // ── Reveal ──
@@ -308,7 +319,8 @@ export default function ConstellationView({ works, activeFilter }) {
   const revealClass =
     reveal === 'pending' ? styles.revealPending : reveal === 'revealing' ? styles.revealing : ''
 
-  const initialViewBox = `${HOME_CAMERA.x - BASE_VIEW / 2} ${HOME_CAMERA.y - (BASE_VIEW * 9) / 32} ${BASE_VIEW} ${(BASE_VIEW * 9) / 16}`
+  const homeView = BASE_VIEW / (HOME_CAMERA.zoom ?? 1)
+  const initialViewBox = `${HOME_CAMERA.x - homeView / 2} ${HOME_CAMERA.y - (homeView * 9) / 32} ${homeView} ${(homeView * 9) / 16}`
 
   return (
     <div
@@ -316,7 +328,7 @@ export default function ConstellationView({ works, activeFilter }) {
       ref={containerRef}
       tabIndex={0}
       role="region"
-      aria-label="Sky chart. Drag or use the arrow keys to pan."
+      aria-label="Sky chart. Drag or use the arrow keys to pan; pinch or use plus and minus to zoom."
     >
       <svg
         ref={svgRef}
@@ -506,6 +518,33 @@ export default function ConstellationView({ works, activeFilter }) {
           <span>{label.text}</span>
         </button>
       ))}
+
+      <div
+        className={`${styles.zoom} ${hovered ? styles.zoomHidden : ''}`}
+        role="group"
+        aria-label="Zoom"
+      >
+        <button
+          type="button"
+          ref={zoomOutRef}
+          className={styles.zoomButton}
+          onClick={() => camera.zoomBy(1 / ZOOM_STEP)}
+          aria-label="Zoom out"
+          title="Zoom out (−)"
+        >
+          −
+        </button>
+        <button
+          type="button"
+          ref={zoomInRef}
+          className={styles.zoomButton}
+          onClick={() => camera.zoomBy(ZOOM_STEP)}
+          aria-label="Zoom in"
+          title="Zoom in (+)"
+        >
+          +
+        </button>
+      </div>
 
       <p className={`${styles.hint} ${hintHidden ? styles.hintHidden : ''}`} aria-hidden="true">
         Drag to wander the sky
