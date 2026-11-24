@@ -734,6 +734,20 @@ export const WORKS = [
     link: 'https://manual-mode.vercel.app/#/',
     linkLabel: 'Try It!',
   },
+  {
+    id: 48,
+    category: 'code',
+    emoji: '⟨/⟩',
+    bg: '#0a1520',
+    title: 'Derive',
+    year: '2026',
+    desc: 'A learning tool to assist with my math tutoring! Something I wish I had when I was learning Calculus',
+    tags: ['project', 'web app'],
+    body: '',
+    image: '',
+    link: 'https://derive-xi.vercel.app/',
+    linkLabel: 'Try It!',
+  },
 ]
 
 
