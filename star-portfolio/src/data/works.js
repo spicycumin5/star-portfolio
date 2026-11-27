@@ -534,7 +534,7 @@ export const WORKS = [
     category: 'writing',
     emoji: '⟨/⟩',
     bg: '#0a1520',
-    title: 'On the topic of susbtances',
+    title: 'On the topic of substances',
     year: '2026',
     desc: 'A short reflection on partying as a young adult',
     tags: ['Writing'],
@@ -721,7 +721,7 @@ export const WORKS = [
     linkLabel: 'Try It!',
   },
   {
-    id: 47,
+    id: 48,
     category: 'code',
     emoji: '⟨/⟩',
     bg: '#0a1520',
@@ -735,7 +735,7 @@ export const WORKS = [
     linkLabel: 'Try It!',
   },
   {
-    id: 48,
+    id: 49,
     category: 'code',
     emoji: '⟨/⟩',
     bg: '#0a1520',
