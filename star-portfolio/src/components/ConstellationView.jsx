@@ -314,6 +314,12 @@ export default function ConstellationView({ works, activeFilter }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Keep the sky still while a star is hovered, focused or selected, so
+  // it doesn't drift out from under the cursor mid-read.
+  useEffect(() => {
+    camera.hold(Boolean(hovered))
+  }, [camera, hovered])
+
   // The background field should settle back to rest once the sky is gone.
   useEffect(
     () => () =>

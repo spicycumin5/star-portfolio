@@ -94,6 +94,8 @@ export function useSkyCamera({
       wheelTarget: null,
       fly: null,
       interacted: false,
+      // Set while the owner wants the sky held still (a star is hovered).
+      held: false,
       interactCbs: [],
       persistTimer: null,
     }
@@ -269,6 +271,7 @@ export function useSkyCamera({
         const idleFor = now - s.lastInteract
         if (
           !reducedMotion &&
+          !s.held &&
           idleFor > IDLE_AFTER &&
           !s.keys.size &&
           !s.wheelTarget &&
@@ -387,6 +390,14 @@ export function useSkyCamera({
         this.flyTo({ x: center.x, y: center.y, zoom }, ms)
       },
       zoomRange,
+      // Hold the idle drift (e.g. while the visitor reads a star's entry).
+      // On release the usual idle delay and ramp start over, so the sky
+      // doesn't lurch away the moment the cursor leaves.
+      hold(on) {
+        if (s.held === on) return
+        s.held = on
+        if (!on) s.lastInteract = performance.now()
+      },
       freeze() {
         s.frozen = true
         s.fly = null
