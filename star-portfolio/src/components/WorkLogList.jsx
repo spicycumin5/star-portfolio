@@ -60,6 +60,7 @@ export default function WorkLogList({ works }) {
               return external ? (
                 <a
                   key={work.id}
+                  data-work-id={work.id}
                   href={work.link}
                   target="_blank"
                   rel="noreferrer"
@@ -69,7 +70,7 @@ export default function WorkLogList({ works }) {
                   {content}
                 </a>
               ) : (
-                <Link key={work.id} to={`/work/${work.id}`} className={styles.entry}>
+                <Link key={work.id} data-work-id={work.id} to={`/work/${work.id}`} className={styles.entry}>
                   {content}
                 </Link>
               )

@@ -1,0 +1,189 @@
+/* ── Finder chart ──
+   A circular patch of the home sky around one work's star, drawn like
+   the finder charts observers print to find a faint object. Everything
+   inside the svg is in sky units; strokes are screen px. */
+
+.finder {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: 188px;
+}
+
+.chartButton {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transition: filter 0.4s;
+}
+
+.chartButton:hover .svg {
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--cat-color, var(--gold)) 30%, transparent));
+}
+
+.field {
+  fill: rgba(17, 14, 28, 0.72);
+}
+
+.grid {
+  fill: none;
+  stroke: rgba(237, 229, 208, 0.07);
+  stroke-width: 0.5;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.line {
+  stroke: color-mix(in srgb, var(--line-color, var(--gold)) 30%, transparent);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.lineOwn {
+  stroke: color-mix(in srgb, var(--line-color, var(--gold)) 75%, transparent);
+  stroke-width: 0.75;
+}
+
+.ghost {
+  fill: rgba(237, 229, 208, 0.16);
+}
+
+.star {
+  fill: rgba(237, 229, 208, 0.35);
+}
+
+.starOwn {
+  fill: #f3ecdc;
+}
+
+.label {
+  font-family: var(--ff-mono);
+  font-size: 2.4px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  text-anchor: middle;
+  fill: color-mix(in srgb, var(--line-color, var(--gold)) 25%, transparent);
+}
+
+.labelOwn {
+  fill: color-mix(in srgb, var(--line-color, var(--gold)) 80%, transparent);
+}
+
+.target {
+  fill: var(--cat-color, var(--gold));
+  filter: drop-shadow(0 0 1px var(--cat-color, var(--gold)));
+}
+
+.reticle {
+  fill: none;
+  stroke: var(--cat-color, var(--gold));
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.pulse {
+  fill: none;
+  stroke: var(--cat-color, var(--gold));
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 2.8s ease-out infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+.rim {
+  fill: none;
+  stroke: var(--gold-dim);
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.tick {
+  stroke: var(--gold-dim);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.compass {
+  font-family: var(--ff-mono);
+  font-size: 2.8px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: var(--muted);
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  font-family: var(--ff-mono);
+  text-align: center;
+}
+
+.captionHead {
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.designation {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--cat-color, var(--gold));
+}
+
+.locate {
+  padding: 0.3rem 0.2rem;
+  border: none;
+  background: none;
+  font-family: var(--ff-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+
+.locate:hover {
+  opacity: 0.7;
+}
+
+.locate:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .finder {
+    width: 132px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+    opacity: 0;
+  }
+}

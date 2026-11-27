@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import WorkLogList from '../components/WorkLogList'
 import ConstellationView from '../components/ConstellationView'
 import { WORKS } from '../data/works'
@@ -115,6 +115,27 @@ export default function Home() {
 
   const toolbarProps = { view, setView, activeFilter, setActiveFilter }
 
+  // Arriving from a work page ("Locate in sky", or "Back"): skip the
+  // hero. { toSky } brings the sky — already aimed at the star — into
+  // view; { toWork } scrolls the log list to that entry. The state is
+  // cleared afterwards so a reload starts at the top as usual.
+  const location = useLocation()
+  const navigate = useNavigate()
+  const skyRef = useRef(null)
+  useEffect(() => {
+    const { toSky, toWork } = location.state || {}
+    if (!toSky && toWork == null) return undefined
+    const id = requestAnimationFrame(() => {
+      const target = toSky
+        ? skyRef.current
+        : document.querySelector(`[data-work-id="${Number(toWork)}"]`)
+      // Instant: a smooth scroll down the whole hero reads as a detour.
+      target?.scrollIntoView({ block: toSky ? 'start' : 'center', behavior: 'instant' })
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [location, navigate])
+
   return (
     <div className={styles.page}>
       {/* Hero */}
@@ -164,7 +185,7 @@ export default function Home() {
       ) : (
         /* The sky takes the whole viewport, edge to edge, with the toolbar
            floating over it. ConstellationView's root is the 100svh window. */
-        <section className={styles.skySection}>
+        <section className={styles.skySection} ref={skyRef}>
           <Toolbar {...toolbarProps} hud />
           <ConstellationView works={WORKS} activeFilter={activeFilter} />
         </section>

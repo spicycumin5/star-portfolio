@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { WORKS } from '../data/works'
 import CodeLinkCard from '../components/CodeLinkCard'
+import FinderChart from '../components/FinderChart'
 import { getVideoEmbedUrl, getSourceHost } from '../utils/embeds'
 import { usePageMeta } from '../hooks/usePageMeta'
+import { constellationName, constellationNeighbors, findStar, goToSky, savedSkyZoom } from '../utils/sky'
 import styles from './WorkDetail.module.css'
 
 // Project notes shown on code pieces (see the works.js header). Each is
@@ -21,8 +23,10 @@ export default function WorkDetail() {
   const work = workIndex !== -1 ? WORKS[workIndex] : undefined
   const [openTrack, setOpenTrack] = useState(null)
   const [artAspect, setArtAspect] = useState(null)
-  const prevWork = workIndex > 0 ? WORKS[workIndex - 1] : null
-  const nextWork = workIndex !== -1 && workIndex < WORKS.length - 1 ? WORKS[workIndex + 1] : null
+  const navigate = useNavigate()
+  // Previous / Next walk the work's own constellation, star to star.
+  const { prev, next } = work ? constellationNeighbors(WORKS, work) : {}
+  const { star, entry } = work ? findStar(WORKS, work) : {}
 
   usePageMeta({
     title: work ? work.title : 'Piece not found',
@@ -195,37 +199,72 @@ export default function WorkDetail() {
     </div>
   )
 
+  // "Back" returns to wherever the visitor browses from: the sky, with
+  // the camera on this work's star (at the zoom they left it), or the
+  // log list, scrolled to this entry. Either way, not the top of home.
+  const fromLog = (() => {
+    try {
+      return sessionStorage.getItem('homeView') === 'log'
+    } catch {
+      return false
+    }
+  })()
+  const backLabel = fromLog || !star ? 'Back to the log' : 'Back to the sky'
+
+  function handleBack(e) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+    e.preventDefault()
+    if (fromLog || !star) {
+      navigate('/', { state: { toWork: work.id } })
+      return
+    }
+    goToSky(navigate, { x: star.x, y: star.y, zoom: savedSkyZoom() ?? 1 })
+  }
+
   return (
     <div className={styles.page}>
       <span className={`${styles.deco} ${styles.deco1}`} aria-hidden="true">✦</span>
       <span className={`${styles.deco} ${styles.deco2}`} aria-hidden="true">✦</span>
 
-      <Link className={styles.back} to="/">
-        ← Back to work
+      <Link className={styles.back} to="/" onClick={handleBack}>
+        ← {backLabel}
       </Link>
 
-      <p className={styles.category}>
-        <span className={styles.categorySpark} aria-hidden="true">✦</span>
-        {work.category}
-      </p>
-      <h1 className={styles.title}>{work.title}</h1>
+      {/* Header: the entry's text on the left, its finder chart beside it. */}
+      <header className={styles.header}>
+        <p className={`${styles.category} ${styles.headerCategory}`}>
+          <span className={styles.categorySpark} aria-hidden="true">✦</span>
+          {work.category}
+        </p>
+        <h1 className={`${styles.title} ${styles.headerTitle}`}>{work.title}</h1>
 
-      <div className={styles.logMeta}>
-        <p className={styles.logMetaRow}>
-          <span className={styles.logMetaLabel}>Cat. No.</span>
-          {String(work.id).padStart(3, '0')}
-        </p>
-        <p className={styles.logMetaRow}>
-          <span className={styles.logMetaLabel}>Logged</span>
-          {work.year}
-        </p>
-        {work.tags && (
+        <div className={`${styles.logMeta} ${styles.headerMeta}`}>
           <p className={styles.logMetaRow}>
-            <span className={styles.logMetaLabel}>Medium</span>
-            {work.tags.join(' · ')}
+            <span className={styles.logMetaLabel}>Cat. No.</span>
+            {String(work.id).padStart(3, '0')}
           </p>
-        )}
-      </div>
+          <p className={styles.logMetaRow}>
+            <span className={styles.logMetaLabel}>Logged</span>
+            {work.year}
+          </p>
+          {entry && (
+            <p className={styles.logMetaRow}>
+              <span className={styles.logMetaLabel}>R.A./Dec</span>
+              {entry.ra.h}<span className={styles.unit}>h</span> {entry.ra.m}
+              <span className={styles.unit}>m</span> <span className={styles.sep}>·</span>{' '}
+              {entry.dec.sign}{entry.dec.d}<span className={styles.unit}>°</span> {entry.dec.m}
+              <span className={styles.unit}>′</span>
+            </p>
+          )}
+          {work.tags && (
+            <p className={styles.logMetaRow}>
+              <span className={styles.logMetaLabel}>Medium</span>
+              {work.tags.join(' · ')}
+            </p>
+          )}
+        </div>
+        <FinderChart works={WORKS} work={work} className={styles.finder} />
+      </header>
 
       <div className={styles.divider}>
         <span className={styles.dividerLine} />
@@ -281,33 +320,36 @@ export default function WorkDetail() {
         </>
       )}
 
-      {/* Next / prev navigation */}
-      <div className={styles.workNav}>
-        {prevWork ? (
-          <Link
-            className={styles.navBtn}
-            to={`/work/${prevWork.id}`}
-          >
+      {/* Previous / next star along the constellation; past its ends,
+          into the neighbouring one. */}
+      <nav className={styles.workNav} aria-label={`More in ${constellationName(work.category)}`}>
+        {prev ? (
+          <Link className={styles.navBtn} to={`/work/${prev.work.id}`}>
             <span className={styles.navArrow} aria-hidden="true">←</span>
             <span className={styles.navText}>
-              <span className={styles.navLabel}>Previous</span>
-              <span className={styles.navTitle}>{prevWork.title}</span>
+              <span className={styles.navLabel}>
+                {prev.crossing
+                  ? `Previous constellation · ${constellationName(prev.work.category)}`
+                  : `Previous in ${constellationName(work.category)}`}
+              </span>
+              <span className={styles.navTitle}>{prev.work.title}</span>
             </span>
           </Link>
         ) : <span />}
-        {nextWork ? (
-          <Link
-            className={`${styles.navBtn} ${styles.navNext}`}
-            to={`/work/${nextWork.id}`}
-          >
+        {next ? (
+          <Link className={`${styles.navBtn} ${styles.navNext}`} to={`/work/${next.work.id}`}>
             <span className={styles.navText}>
-              <span className={styles.navLabel}>Next</span>
-              <span className={styles.navTitle}>{nextWork.title}</span>
+              <span className={styles.navLabel}>
+                {next.crossing
+                  ? `Next constellation · ${constellationName(next.work.category)}`
+                  : `Next in ${constellationName(work.category)}`}
+              </span>
+              <span className={styles.navTitle}>{next.work.title}</span>
             </span>
             <span className={styles.navArrow} aria-hidden="true">→</span>
           </Link>
         ) : <span />}
-      </div>
+      </nav>
     </div>
   )
 }
