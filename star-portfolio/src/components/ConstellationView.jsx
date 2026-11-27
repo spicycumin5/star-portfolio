@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { DIVE_EVENT, SKY_CAMERA_EVENT } from '../hooks/useStarfield'
 import { useSkyCamera } from '../hooks/useSkyCamera'
 import { buildLayout } from './skyLayout'
+import { buildCatalog } from './starCatalog'
 import { CONSTELLATIONS, WORLD, HOME_CAMERA } from '../data/constellations'
 import { sourceName } from '../data/site'
 import styles from './ConstellationView.module.css'
@@ -15,6 +16,12 @@ function actionLabel(work) {
     return source ? `Read on ${source} ↗` : 'Read ↗'
   }
   return 'View →'
+}
+
+// The catalogue panel's footer: "Click to view →", "Click to read on …".
+function clickHint(work) {
+  const label = actionLabel(work)
+  return `Click to ${label.charAt(0).toLowerCase()}${label.slice(1)}`
 }
 
 const CATEGORY_COLORS = {
@@ -51,6 +58,15 @@ const MARKER_EDGE = 12
 // Focusing a star that's off-screen flies the camera to it; "on-screen"
 // means at least this many px inside the frame.
 const FOCUS_INSET_PX = 40
+// The catalogue panel sits this far (px, each axis) off its star.
+const LOG_GAP = 22
+// Its leader line stops this short of the star's center.
+const LOG_LEADER_TRIM = 9
+
+const canHoverNow = () =>
+  typeof window !== 'undefined' &&
+  window.innerWidth >= NARROW_MAX_WIDTH &&
+  window.matchMedia('(hover: hover) and (pointer: fine)').matches
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
@@ -79,6 +95,19 @@ export default function ConstellationView({ works, activeFilter }) {
     [works, narrow]
   )
   const { stars, ghosts, lines, labels, anchors, field, revealDuration } = layout
+  const catalog = useMemo(() => buildCatalog(stars, CONSTELLATIONS, WORLD), [stars])
+
+  // Pointer devices get the catalogue panel beside the hovered star;
+  // touch and narrow screens keep the bottom strip (it carries the
+  // tap-to-confirm button).
+  const [canHover] = useState(canHoverNow)
+  // The star the panel describes. Unlike `hovered` it isn't cleared on
+  // mouse-out, so the panel keeps its content while it fades away.
+  const [logStar, setLogStar] = useState(null)
+  const showStar = useCallback((star) => {
+    setHovered(star)
+    if (star) setLogStar(star)
+  }, [])
 
   const containerRef = useRef(null)
   const svgRef = useRef(null)
@@ -91,6 +120,44 @@ export default function ConstellationView({ works, activeFilter }) {
   const markerSizes = useRef([])
   // Line width in viewBox units for the reveal trace — see the line JSX.
   const revealStrokeRef = useRef(0)
+  const logRef = useRef(null)
+  const logStarRef = useRef(null)
+  const logSizeRef = useRef(null)
+
+  // Pin the catalogue panel beside its star: up and to the right by
+  // default, flipping left / below when that would leave the frame (or
+  // slide under the HUD), with a leader line from its nearest corner to
+  // the star like an annotation on a chart.
+  const placeLog = useCallback((cam, view) => {
+    const el = logRef.current
+    const star = logStarRef.current
+    const size = logSizeRef.current
+    if (!el || !star || !size || !view) return
+    const { scale, cw, ch } = view
+    const d = 1 + (star.depth ?? 0)
+    const px = (star.x - cam.x) * d * scale + cw / 2
+    const py = (star.y - cam.y) * d * scale + ch / 2
+    const { w, h } = size
+
+    const toLeft = px + LOG_GAP + w > cw - MARKER_EDGE
+    const below = py - LOG_GAP - h < MARKER_INSET.top
+    let left = toLeft ? px - LOG_GAP - w : px + LOG_GAP
+    let top = below ? py + LOG_GAP : py - LOG_GAP - h
+    left = Math.min(Math.max(left, MARKER_EDGE), Math.max(cw - MARKER_EDGE - w, MARKER_EDGE))
+    top = Math.min(Math.max(top, MARKER_EDGE), Math.max(ch - MARKER_EDGE - h, MARKER_EDGE))
+    el.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`
+
+    // Leader: from the corner facing the star, toward it.
+    const cx = toLeft ? w : 0
+    const cy = below ? 0 : h
+    const dx = px - (left + cx)
+    const dy = py - (top + cy)
+    const len = Math.max(Math.hypot(dx, dy) - LOG_LEADER_TRIM, 0)
+    el.style.setProperty('--lead-x', `${cx}px`)
+    el.style.setProperty('--lead-y', `${cy}px`)
+    el.style.setProperty('--lead-len', `${len}px`)
+    el.style.setProperty('--lead-angle', `${Math.atan2(dy, dx)}rad`)
+  }, [])
 
   // 'pending' (hidden, waiting to scroll into view) → 'revealing' → 'done'
   const [reveal, setReveal] = useState(() => {
@@ -168,6 +235,8 @@ export default function ConstellationView({ works, activeFilter }) {
         if (chevron) chevron.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`
       }
 
+      placeLog(cam, view)
+
       if (zoomInRef.current) zoomInRef.current.disabled = cam.zoom >= ZOOM_RANGE[1] - 1e-3
       if (zoomOutRef.current) zoomOutRef.current.disabled = cam.zoom <= ZOOM_RANGE[0] + 1e-3
 
@@ -180,7 +249,7 @@ export default function ConstellationView({ works, activeFilter }) {
         })
       )
     },
-    [lines, labels]
+    [lines, labels, placeLog]
   )
 
   const camera = useSkyCamera({
@@ -192,6 +261,58 @@ export default function ConstellationView({ works, activeFilter }) {
     reducedMotion,
     onFrame,
   })
+
+  // A new star in the panel: measure it (its size only changes with its
+  // content) and place it now — a still camera won't run onFrame.
+  useLayoutEffect(() => {
+    logStarRef.current = logStar
+    const el = logRef.current
+    if (!el || !logStar) return
+    logSizeRef.current = { w: el.offsetWidth, h: el.offsetHeight }
+    placeLog(camera.get(), camera.view())
+  }, [logStar, camera, placeLog])
+
+  // Arriving from a work page's "Locate in sky": the camera already
+  // starts on the star (see FinderChart); point it out by opening its
+  // entry until the visitor starts exploring on their own.
+  useEffect(() => {
+    let focusId
+    try {
+      focusId = Number(sessionStorage.getItem('skyFocus'))
+    } catch {
+      return undefined
+    }
+    const star = focusId && stars.find((s) => s.work.id === focusId)
+    if (!star) {
+      if (focusId) sessionStorage.removeItem('skyFocus')
+      return undefined
+    }
+    let shown = false
+    const clear = () => {
+      if (shown) setHovered((h) => (h === star ? null : h))
+    }
+    // After the camera has measured itself and the page has scrolled.
+    // Consumed here rather than on read, so StrictMode's double effect
+    // run in development doesn't eat it.
+    const showId = setTimeout(() => {
+      shown = true
+      showStar(star)
+      try {
+        sessionStorage.removeItem('skyFocus')
+      } catch {
+        // Nothing to clean up then.
+      }
+    }, 450)
+    const hideId = setTimeout(clear, 6000)
+    const off = camera.onInteract(clear)
+    return () => {
+      clearTimeout(showId)
+      clearTimeout(hideId)
+      off?.()
+    }
+    // Once per arrival, not whenever the layout recomputes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // The background field should settle back to rest once the sky is gone.
   useEffect(
@@ -216,12 +337,12 @@ export default function ConstellationView({ works, activeFilter }) {
   // Choosing a constellation in the HUD flies the camera to it; "All"
   // returns home. Not on mount: the camera has its own idea of where to
   // start (wherever the visitor left it).
-  const mountedRef = useRef(false)
+  // Compared against the last filter rather than a "first run" flag, so
+  // StrictMode's double effect run doesn't count as a change.
+  const prevFilterRef = useRef(activeFilter)
   useEffect(() => {
-    if (!mountedRef.current) {
-      mountedRef.current = true
-      return
-    }
+    if (prevFilterRef.current === activeFilter) return
+    prevFilterRef.current = activeFilter
     // Keeps whatever zoom the visitor has chosen.
     const target = activeFilter === 'all' ? HOME_CAMERA : anchors[activeFilter]
     if (target) camera.flyTo({ x: target.x, y: target.y })
@@ -273,7 +394,7 @@ export default function ConstellationView({ works, activeFilter }) {
     const hasHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches
     if (!hasHover && !viaButton && selectedId !== work.id) {
       setSelectedId(work.id)
-      setHovered(star)
+      showStar(star)
       return
     }
     if (work.category === 'writing' && work.link) {
@@ -310,7 +431,7 @@ export default function ConstellationView({ works, activeFilter }) {
   }
 
   function handleStarFocus(star) {
-    setHovered(star)
+    showStar(star)
     if (!camera.isInView(star.x, star.y, star.depth, FOCUS_INSET_PX)) {
       camera.flyTo({ x: star.x, y: star.y }, 600)
     }
@@ -451,7 +572,7 @@ export default function ConstellationView({ works, activeFilter }) {
                   '--reveal-delay': `${revealDelay}s`,
                 }}
                 onClick={() => handleStarClick(star)}
-                onMouseEnter={() => setHovered(star)}
+                onMouseEnter={() => showStar(star)}
                 onMouseLeave={() => setHovered(null)}
                 onFocus={() => handleStarFocus(star)}
                 onBlur={() => setHovered(null)}
@@ -520,7 +641,7 @@ export default function ConstellationView({ works, activeFilter }) {
       ))}
 
       <div
-        className={`${styles.zoom} ${hovered ? styles.zoomHidden : ''}`}
+        className={`${styles.zoom} ${hovered && !canHover ? styles.zoomHidden : ''}`}
         role="group"
         aria-label="Zoom"
       >
@@ -550,7 +671,16 @@ export default function ConstellationView({ works, activeFilter }) {
         Drag to wander the sky
       </p>
 
-      <div className={`${styles.strip} ${hovered ? styles.stripVisible : ''}`}>
+      {canHover && logStar && (
+        <CatalogEntry
+          ref={logRef}
+          star={logStar}
+          entry={catalog.get(logStar.work.id)}
+          visible={Boolean(hovered) && !diveOrigin && !burstingId}
+        />
+      )}
+
+      <div className={`${styles.strip} ${hovered && !canHover ? styles.stripVisible : ''}`}>
         <span className={styles.stripCategory}>✦ {hovered?.work.category ?? ''}</span>
         <span className={styles.stripTitle}>{hovered?.work.title ?? ''}</span>
         {hovered?.work.desc && <span className={styles.stripDesc}>{hovered.work.desc}</span>}
@@ -567,3 +697,89 @@ export default function ConstellationView({ works, activeFilter }) {
     </div>
   )
 }
+
+// ── Catalogue entry ──
+// The hover preview: a page from an observer's star catalogue for the
+// work under the cursor. Purely visual (the star's own aria-label already
+// names the work) and never in the pointer's way. Positioned from the
+// parent's camera frame via the forwarded ref.
+const CatalogEntry = forwardRef(function CatalogEntry({ star, entry, visible }, ref) {
+  const { work } = star
+  if (!entry) return null
+  const { ra, dec } = entry
+  return (
+    <aside
+      ref={ref}
+      className={`${styles.log} ${visible ? styles.logVisible : ''}`}
+      style={{ '--cat-color': colorForCategory(work.category) }}
+      aria-hidden="true"
+    >
+      <div className={styles.logCard}>
+        <header className={styles.logHead}>
+          <span>Catalogue entry</span>
+          <span className={styles.logDesignation}>{entry.designation}</span>
+        </header>
+
+        {work.image && (
+          <figure className={styles.logPlate}>
+            <img src={work.image} alt="" loading="eager" decoding="async" />
+            <span className={styles.logReticle} />
+            <figcaption>Plate {String(work.id).padStart(3, '0')}</figcaption>
+          </figure>
+        )}
+
+        <p className={styles.logTitle}>{work.title}</p>
+
+        <dl className={styles.logRows}>
+          <div>
+            <dt>Object class</dt>
+            <dd>{entry.className}</dd>
+          </div>
+          <div>
+            <dt>Constellation</dt>
+            <dd>{entry.constellation}</dd>
+          </div>
+          {entry.epoch && (
+            <div>
+              <dt>Epoch</dt>
+              <dd>{entry.epoch}</dd>
+            </div>
+          )}
+          <div>
+            <dt>R.A. / Dec</dt>
+            <dd>
+              {ra.h}<span className={styles.logUnit}>h</span> {ra.m}
+              <span className={styles.logUnit}>m</span> <span className={styles.logSep}>·</span>{' '}
+              {dec.sign}{dec.d}<span className={styles.logUnit}>°</span> {dec.m}
+              <span className={styles.logUnit}>′</span>
+            </dd>
+          </div>
+          <div>
+            <dt>App. mag</dt>
+            <dd>{entry.magnitude}</dd>
+          </div>
+          {entry.extras.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+          {work.desc && (
+            <div>
+              <dt>Notes</dt>
+              <dd className={styles.logNotes}>{work.desc}</dd>
+            </div>
+          )}
+          {work.tags?.length > 0 && (
+            <div>
+              <dt>Spectra</dt>
+              <dd className={styles.logMuted}>{work.tags.join(' · ')}</dd>
+            </div>
+          )}
+        </dl>
+
+        <footer className={styles.logFoot}>{clickHint(work)}</footer>
+      </div>
+    </aside>
+  )
+})

@@ -81,7 +81,7 @@ function revealDelayAt(x, y, work) {
   return REVEAL_BASE + dist / REVEAL_SPEED + ((work?.id ?? 0) % 3) * 0.05
 }
 
-function byYearThenId(a, b) {
+export function byYearThenId(a, b) {
   const ya = parseInt(a.year, 10) || 0
   const yb = parseInt(b.year, 10) || 0
   return ya - yb || a.id - b.id
