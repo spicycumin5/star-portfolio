@@ -24,7 +24,7 @@
   z-index: 1;
   min-height: 100vh;
   min-height: 100svh;
-  padding: 8rem 3rem 5rem;
+  padding: 6.5rem 3rem 4rem;
   max-width: 860px;
   margin: 0 auto;
   animation: warpIn 1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
@@ -82,7 +82,7 @@
   text-transform: uppercase;
   color: var(--gold);
   cursor: pointer;
-  margin-bottom: 3rem;
+  margin-bottom: 1.75rem;
   border: none;
   background: none;
   padding: 0;
@@ -159,7 +159,7 @@
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  margin-bottom: 2.5rem;
+  margin-bottom: 2rem;
 }
 
 .dividerLine {
@@ -192,11 +192,86 @@
   }
 
   .musicLayout .thumbFrame {
-    margin-bottom: 2.5rem;
+    margin-bottom: 2rem;
   }
 
   .musicDetails {
     display: contents;
+  }
+}
+
+/* ── Split layout (art, video, code) ──
+   On wide screens the visual and its write-up sit side by side, so a
+   piece reads in about one screen instead of a long single column.
+   The page widens to make room; below 900px it falls back to stacking. */
+
+.pageWide {
+  max-width: 1120px;
+}
+
+.splitLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 3rem;
+  align-items: start;
+  margin-bottom: 1rem;
+}
+
+.splitLayout > .thumbFrame {
+  margin-bottom: 0;
+  position: sticky;
+  top: 6rem;
+}
+
+/* The code card is taller than a viewport on short screens, so it
+   scrolls with the page rather than sticking. */
+.splitCode > .thumbFrame {
+  position: relative;
+  top: auto;
+}
+
+.splitLayout .thumb {
+  height: min(70vh, 520px);
+}
+
+.splitDetails {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.splitDetails .body {
+  font-size: 1.02rem;
+  line-height: 1.8;
+}
+
+/* Notes stack in the narrower column, with a lighter rule between. */
+.splitDetails .notes {
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  padding-top: 1.5rem;
+}
+
+.splitDetails .noteBody {
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.splitDetails .externalLink {
+  align-self: flex-start;
+  margin-bottom: 2rem;
+}
+
+@media (max-width: 900px) {
+  .splitLayout,
+  .splitDetails {
+    display: contents;
+  }
+
+  .splitLayout > .thumbFrame {
+    position: relative;
+    top: auto;
+    margin-bottom: 2rem;
   }
 }
 
@@ -262,7 +337,7 @@
 
 .thumbFrame {
   position: relative;
-  margin-bottom: 2.5rem;
+  margin-bottom: 2rem;
 }
 
 .thumbFrame::before {
@@ -392,17 +467,17 @@
   font-weight: 400;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  margin-bottom: 3rem;
+  gap: 1rem;
+  margin-bottom: 2rem;
 }
 
 /* ── Project notes (code pieces) ── */
 .notes {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1.75rem 3rem;
-  margin: 0 0 3rem;
-  padding-top: 2rem;
+  gap: 1.5rem 2.5rem;
+  margin: 0 0 2rem;
+  padding-top: 1.75rem;
   border-top: 0.5px solid var(--rim);
 }
 
@@ -465,7 +540,7 @@
   border: 0.5px solid var(--gold-dim);
   border-radius: 2px;
   transition: background 0.3s;
-  margin-bottom: 4rem;
+  margin-bottom: 3rem;
 }
 
 .externalLink:hover {
@@ -680,7 +755,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
   border-top: 0.5px solid var(--rim);
-  padding-top: 2.5rem;
+  padding-top: 2rem;
   gap: 1.5rem;
 }
 
@@ -756,7 +831,7 @@
 
 @media (max-width: 900px) {
   .page {
-    padding: 6rem 2rem 5rem;
+    padding: 6rem 2rem 4rem;
   }
 }
 
@@ -778,7 +853,7 @@
     'meta chart';
   column-gap: 2rem;
   align-items: end;
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
 }
 
 .headerCategory { grid-area: cat; }

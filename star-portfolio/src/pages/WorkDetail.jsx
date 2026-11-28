@@ -204,6 +204,10 @@ export default function WorkDetail() {
     </div>
   )
 
+  const isCode = work.category === 'code'
+  const hasDetails = Boolean(bodyContent || notesContent || (!isCode && linkContent) || tracklistContent)
+  const isSplit = !hasMonths && (isMusic ? hasVisual : hasVisual && hasDetails)
+
   // "Back" returns to wherever the visitor browses from: the sky, with
   // the camera on this work's star (at the zoom they left it), or the
   // log list, scrolled to this entry. Either way, not the top of home.
@@ -227,7 +231,7 @@ export default function WorkDetail() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${isSplit ? styles.pageWide : ''}`}>
       <span className={`${styles.deco} ${styles.deco1}`} aria-hidden="true">✦</span>
       <span className={`${styles.deco} ${styles.deco2}`} aria-hidden="true">✦</span>
 
@@ -315,12 +319,25 @@ export default function WorkDetail() {
             {tracklistContent}
           </div>
         </div>
+      ) : hasVisual && hasDetails ? (
+        // Wide screens: the visual on the left, the write-up beside it,
+        // instead of stacking everything into one long column.
+        <div className={`${styles.splitLayout} ${isCode ? styles.splitCode : ''}`}>
+          {thumbContent}
+          <div className={styles.splitDetails}>
+            {bodyContent}
+            {notesContent}
+            {/* The code card already carries the project link. */}
+            {!isCode && linkContent}
+            {tracklistContent}
+          </div>
+        </div>
       ) : (
         <>
           {thumbContent}
           {bodyContent}
           {notesContent}
-          {linkContent}
+          {!isCode && linkContent}
           {tracklistContent}
         </>
       )}
