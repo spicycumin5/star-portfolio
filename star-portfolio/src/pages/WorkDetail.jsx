@@ -119,15 +119,20 @@ export default function WorkDetail() {
   )
 
   // Code pieces get a structured case study when the data provides one:
-  // the problem, what was built, the role, the stack, the lesson.
+  // the problem, what was built, the role, the stack, the lesson. Notes
+  // still marked "TODO" in works.js are drafts and stay hidden.
+  const noteText = (key) => {
+    const value = work[key]
+    return typeof value === 'string' && value.trim() && !/^\s*TODO/i.test(value) ? value : null
+  }
   const hasNotes =
     work.category === 'code' &&
-    (PROJECT_NOTE_FIELDS.some(([key]) => work[key]) || work.stack?.length)
+    (PROJECT_NOTE_FIELDS.some(([key]) => noteText(key)) || work.stack?.length)
   const notesContent = hasNotes && (
     <dl className={styles.notes}>
       {PROJECT_NOTE_FIELDS.map(
         ([key, label]) =>
-          work[key] && (
+          noteText(key) && (
             <div key={key} className={styles.note}>
               <dt className={styles.noteLabel}>{label}</dt>
               <dd className={styles.noteBody}>{work[key]}</dd>

@@ -12,22 +12,26 @@
   background: radial-gradient(ellipse at 50% 45%, var(--accent, var(--surface)) 0%, var(--midnight) 78%);
 }
 
-/* ── Browser window around the site screenshot ── */
+/* ── Screenshot gallery, framed as a browser window ── */
+
+.gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
 
 .window {
-  display: block;
-  margin-bottom: 0.5rem;
+  position: relative;
   border-radius: 5px;
   overflow: hidden;
   border: 0.5px solid var(--gold-dim);
   background: var(--midnight);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-  text-decoration: none;
-  transition: box-shadow 0.4s, transform 0.4s;
+  transition: box-shadow 0.4s;
 }
 
 .window:hover {
-  transform: translateY(-2px);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), 0 0 30px var(--gold-glow);
 }
 
@@ -54,24 +58,205 @@
   border: 0.5px solid var(--gold-dim);
 }
 
-.windowUrl {
+.windowUrl,
+.windowCount {
   font-family: var(--ff-mono);
   font-size: 0.62rem;
   letter-spacing: 0.06em;
   color: var(--muted);
 }
 
-.screenshot {
+.windowCount {
+  position: absolute;
+  right: 0.8rem;
+}
+
+.stage {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
-  object-fit: cover;
-  object-position: top;
-  transition: opacity 0.4s;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  overflow: hidden;
 }
 
-.window:hover .screenshot {
-  opacity: 0.92;
+/* Phone captures sit centred on the accent sky instead of stretching. */
+.stageMobile {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1.25rem 0;
+  background: radial-gradient(ellipse at 50% 50%, var(--accent, var(--surface)) 0%, var(--midnight) 75%);
+}
+
+.screenshot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  animation: shotIn 0.35s ease;
+}
+
+.stageMobile .screenshot {
+  width: auto;
+  height: 100%;
+  aspect-ratio: 390 / 844;
+  border-radius: 14px;
+  border: 0.5px solid var(--gold-dim);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+@keyframes shotIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.arrow {
+  position: absolute;
+  top: calc(50% + 0.95rem);
+  transform: translateY(-50%);
+  width: 2.2rem;
+  height: 2.2rem;
+  display: grid;
+  place-items: center;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--text);
+  background: rgba(17, 14, 28, 0.7);
+  border: 0.5px solid var(--gold-dim);
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.3s, background 0.3s;
+}
+
+.window:hover .arrow,
+.arrow:focus-visible {
+  opacity: 1;
+}
+
+.arrow:hover {
+  background: var(--midnight);
+  color: var(--gold);
+}
+
+.arrowPrev { left: 0.75rem; }
+.arrowNext { right: 0.75rem; }
+
+.caption {
+  font-family: var(--ff-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.caption span {
+  color: var(--gold);
+}
+
+.thumbs {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+}
+
+.thumb {
+  flex-shrink: 0;
+  width: 6.5rem;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border: 0.5px solid var(--rim);
+  border-radius: 3px;
+  background: var(--midnight);
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.3s, border-color 0.3s;
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.thumbMobile img {
+  object-fit: contain;
+}
+
+.thumb:hover {
+  opacity: 0.85;
+}
+
+.thumb[aria-pressed='true'] {
+  opacity: 1;
+  border-color: var(--gold);
+  box-shadow: 0 0 12px var(--gold-glow);
+}
+
+/* ── Full-size lightbox ── */
+
+.lightbox {
+  max-width: min(94vw, 1600px);
+  max-height: 94vh;
+  padding: 0;
+  border: 0.5px solid var(--gold-dim);
+  border-radius: 6px;
+  background: var(--midnight);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.lightbox::backdrop {
+  background: rgba(8, 6, 14, 0.85);
+  backdrop-filter: blur(4px);
+}
+
+.lightboxImage {
+  display: block;
+  max-width: 100%;
+  max-height: calc(94vh - 3rem);
+  margin: 0 auto;
+}
+
+.lightboxBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  height: 3rem;
+  font-family: var(--ff-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  border-top: 0.5px solid var(--rim);
+}
+
+.lightboxBar button {
+  padding: 0.25rem 0.6rem;
+  font-size: 1.1rem;
+  color: var(--text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.lightboxBar button:hover {
+  color: var(--gold);
+}
+
+.lightboxClose {
+  position: absolute;
+  right: 0.75rem;
+  font-size: 0.9rem !important;
 }
 
 .header {
@@ -150,5 +335,15 @@
 
   .windowUrl {
     display: none;
+  }
+
+  .arrow {
+    opacity: 1;
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+
+  .thumb {
+    width: 5rem;
   }
 }
