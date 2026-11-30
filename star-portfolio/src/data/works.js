@@ -690,7 +690,7 @@ export const WORKS = [
     desc: 'A feature I crafted during my product management externship at BeReal',
     tags: ['project', 'web app', 'demo'],
     body: '',
-    problem: 'BeReal is strongest when it\'s users feel like they belong, wanted, and seen. I explored this during my product management externship at BeReal.',
+    problem: 'BeReal is strongest when it\'s users feel like they belong, are wanted, and are seen. I explored this during my product management externship at BeReal.',
     built: 'An interactive concept demo of a Close Friends feature: onboarding that suggests close friends from who you RealMoji most, mutual requests, a Close Friends filter on the existing feed, lock-screen notifications, and a Sunday recap reel of the week. A guided walkthrough drives a simulated phone.',
     role: 'TODO: your part in it (solo? team? what you owned)',
     stack: ['HTML', 'CSS', 'JavaScript'],
