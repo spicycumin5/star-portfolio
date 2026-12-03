@@ -283,9 +283,12 @@ export default function WorkDetail() {
       {hasMonths ? (
         <>
           {bodyContent}
+          <p className={styles.yearHint}>
+            <span aria-hidden="true">✦</span> Choose a month to see its piece up close
+          </p>
           <div className={styles.yearGrid}>
-            {work.months.map((m) => (
-              <div key={m.month} className={styles.monthCard} style={{ '--accent': work.bg }}>
+            {work.months.map((m, i) => (
+              <div key={m.month} className={styles.monthCard} style={{ '--accent': work.bg, '--i': i }}>
                 {m.image ? (
                   <Link
                     className={styles.monthFrame}
@@ -299,6 +302,11 @@ export default function WorkDetail() {
                       loading="lazy"
                       decoding="async"
                     />
+                    <span className={styles.monthOpen} aria-hidden="true">
+                      <svg viewBox="0 0 16 16">
+                        <path d="M9.5 2.5h4v4M13.500 2.500 9 7M6.500 13.500h-4v-4M2.500 13.500 7 9" />
+                      </svg>
+                    </span>
                   </Link>
                 ) : (
                   <div className={`${styles.monthFrame} ${styles.monthFrameEmpty}`}>

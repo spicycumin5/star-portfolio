@@ -97,6 +97,7 @@ export function useSkyCamera({
       // Set while the owner wants the sky held still (a star is hovered).
       held: false,
       interactCbs: [],
+      panCbs: [],
       persistTimer: null,
     }
   }
@@ -416,6 +417,14 @@ export function useSkyCamera({
           s.interactCbs = s.interactCbs.filter((f) => f !== cb)
         }
       },
+      // Deliberate panning only (a real drag, pinch or arrow key). Unlike
+      // onInteract, scrolling down into the sky doesn't count.
+      onPan(cb) {
+        s.panCbs.push(cb)
+        return () => {
+          s.panCbs = s.panCbs.filter((f) => f !== cb)
+        }
+      },
       // Internal — wired up by the effect below.
       _internal: { s, start, stop, updateView, updateDock, clampCam, soft, noteInteraction, markDirty, persistLater },
     }
@@ -477,6 +486,7 @@ export function useSkyCamera({
           s.vel.y = 0
           s.wheelTarget = null
           noteInteraction(e.timeStamp)
+          s.panCbs.forEach((cb) => cb())
           return
         }
         if (s.pointers.size > 2) return
@@ -531,6 +541,7 @@ export function useSkyCamera({
           return
         }
         d.moved = true
+        s.panCbs.forEach((cb) => cb())
         // Capture only once it's a real drag, so plain clicks on stars
         // and buttons are never retargeted to the container.
         try {
@@ -697,6 +708,7 @@ export function useSkyCamera({
       if (!dir || s.frozen) return
       e.preventDefault()
       noteInteraction(e.timeStamp)
+      s.panCbs.forEach((cb) => cb())
       if (reducedMotion) {
         const { minX, maxX, minY, maxY } = s.bounds
         s.cam.x = clamp(s.cam.x + dir[0] * KEY_STEP, minX, maxX)

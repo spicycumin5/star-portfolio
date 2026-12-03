@@ -62,6 +62,8 @@ const FOCUS_INSET_PX = 40
 const LOG_GAP = 22
 // Its leader line stops this short of the star's center.
 const LOG_LEADER_TRIM = 9
+// The drag prompt bows out after this long on screen, dragged or not.
+const HINT_MS = 15000
 
 const canHoverNow = () =>
   typeof window !== 'undefined' &&
@@ -89,6 +91,8 @@ export default function ConstellationView({ works, activeFilter }) {
       return false
     }
   })
+
+  const [skyInView, setSkyInView] = useState(false)
 
   const layout = useMemo(
     () => buildLayout(works, CONSTELLATIONS, { narrow }),
@@ -327,18 +331,35 @@ export default function ConstellationView({ works, activeFilter }) {
     []
   )
 
-  // First interaction retires the "drag to wander" hint for the session.
+  // The drag prompt appears once the sky is on screen, and the first real
+  // drag (or HINT_MS in view) retires it for the session.
   useEffect(() => {
     if (hintHidden) return undefined
-    return camera.onInteract(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => setSkyInView(entry.isIntersecting),
+      { threshold: 0.6 }
+    )
+    observer.observe(containerRef.current)
+    return () => observer.disconnect()
+  }, [hintHidden])
+
+  useEffect(() => {
+    if (hintHidden || !skyInView) return undefined
+    const retire = () => {
       setHintHidden(true)
       try {
         sessionStorage.setItem('skyHintSeen', '1')
       } catch {
         // Then it just shows again next visit.
       }
-    })
-  }, [camera, hintHidden])
+    }
+    const id = setTimeout(retire, HINT_MS)
+    const off = camera.onPan(retire)
+    return () => {
+      clearTimeout(id)
+      off()
+    }
+  }, [camera, hintHidden, skyInView])
 
   // Choosing a constellation in the HUD flies the camera to it; "All"
   // returns home. Not on mount: the camera has its own idea of where to
@@ -673,9 +694,20 @@ export default function ConstellationView({ works, activeFilter }) {
         </button>
       </div>
 
-      <p className={`${styles.hint} ${hintHidden ? styles.hintHidden : ''}`} aria-hidden="true">
-        Drag to wander the sky
-      </p>
+      {/* Steps aside while a star's entry is open. */}
+      <div
+        className={`${styles.hint} ${
+          skyInView && !hintHidden && !hovered && !diveOrigin ? styles.hintVisible : ''
+        }`}
+        aria-hidden="true"
+      >
+        <span className={styles.hintTrack}>
+          <svg viewBox="0 0 24 24" className={styles.hintHand}>
+            <path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11V4a1.5 1.5 0 0 1 3 0v7V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-6.5 6.5h-1.2a6.5 6.5 0 0 1-5-2.4L3.6 14.600a1.6 1.6 0 0 1 2.400-2.100L8 14.500" />
+          </svg>
+        </span>
+        Drag across the sky to explore
+      </div>
 
       {canHover && logStar && (
         <CatalogEntry

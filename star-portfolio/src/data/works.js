@@ -960,6 +960,32 @@ export const WORKS = [
     link: 'https://derive-xi.vercel.app/',
     linkLabel: 'Try It!',
   },
+{
+    id: 50,
+    category: 'code',
+    emoji: '⟨/⟩',
+    bg: '#0a1520',
+    title: 'BeReal RealMojis Feature Demo',
+    year: '2026',
+    desc: 'A concept that turns every RealMoji you send on BeReal into a memory of your own',
+    tags: ['project', 'web app', 'demo'],
+    body: '',
+    problem: 'On BeReal, a RealMoji tells a friend they were seen, but the person who sent it gets little back. The face they made is soon forgotten, and a deleted one is gone for good.',
+    built: 'A case study beside a working phone demo. Every RealMoji you send is saved to a private archive with the BeReals it went to, deleted ones are kept, and faces from a week, a month and a year ago return at the top of your feed. You can react to a friend\'s post and watch it land in the archive.',
+    role: 'TODO: your part in it (solo? team? what you owned)',
+    stack: ['HTML', 'CSS', 'JavaScript'],
+    learned: 'TODO: the one thing you would tell a teammate about it',
+    image: '/images/sites/50.jpg',
+    shots: [
+      { src: '/images/sites/50.jpg', caption: 'The case study beside the working demo', kind: 'desktop' },
+      { src: '/images/sites/50-s1.jpg', caption: 'The private RealMoji archive', kind: 'desktop' },
+      { src: '/images/sites/50-s2.jpg', caption: 'A deleted RealMoji, still kept', kind: 'desktop' },
+      { src: '/images/sites/50-s3.jpg', caption: 'Old reactions return above the feed', kind: 'desktop' },
+      { src: '/images/sites/50-m.jpg', caption: 'On a phone', kind: 'mobile' },
+    ],
+    link: 'https://bereal-realmoji-archive.vercel.app/',
+    linkLabel: 'Try It!',
+  },
 ]
 
 

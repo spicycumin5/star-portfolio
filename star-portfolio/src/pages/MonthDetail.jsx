@@ -48,7 +48,7 @@ export default function MonthDetail() {
   const nextEntry = visibleMonths[visibleIndex + 1]
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${styles.pageMonth}`}>
       <span className={`${styles.deco} ${styles.deco1}`} aria-hidden="true">✦</span>
       <span className={`${styles.deco} ${styles.deco2}`} aria-hidden="true">✦</span>
 
@@ -56,34 +56,37 @@ export default function MonthDetail() {
         ← Back to {work.title}
       </Link>
 
-      <p className={styles.category}>
-        <span className={styles.categorySpark} aria-hidden="true">✦</span>
-        {work.category}
-      </p>
-      <h1 className={styles.title}>{entry.month} {work.year}</h1>
+      <div className={styles.monthLayout}>
+        <header className={styles.monthHead}>
+          <p className={styles.category}>
+            <span className={styles.categorySpark} aria-hidden="true">✦</span>
+            {work.category}
+          </p>
+          <h1 className={styles.title}>{entry.month} {work.year}</h1>
 
-      <div className={styles.logMeta}>
-        <p className={styles.logMetaRow}>
-          <span className={styles.logMetaLabel}>Cat. No.</span>
-          {work.id}.{String(index + 1).padStart(2, '0')}
-        </p>
-        <p className={styles.logMetaRow}>
-          <span className={styles.logMetaLabel}>Logged</span>
-          {entry.month} {work.year}
-        </p>
-      </div>
+          <div className={styles.logMeta}>
+            <p className={styles.logMetaRow}>
+              <span className={styles.logMetaLabel}>Cat. No.</span>
+              {work.id}.{String(index + 1).padStart(2, '0')}
+            </p>
+            <p className={styles.logMetaRow}>
+              <span className={styles.logMetaLabel}>Logged</span>
+              {entry.month} {work.year}
+            </p>
+          </div>
 
-      <div className={styles.divider}>
-        <span className={styles.dividerLine} />
-      </div>
+          <div className={styles.divider}>
+            <span className={styles.dividerLine} />
+          </div>
+        </header>
 
-      <div className={styles.musicLayout}>
         <div className={styles.thumbFrame}>
           <div
             className={styles.thumb}
             style={{
               '--accent': work.bg,
-              ...(artAspect ? { aspectRatio: artAspect, height: 'auto' } : {}),
+              // The pieces are square, so hold that shape until one loads.
+              aspectRatio: artAspect ?? 1,
             }}
           >
             <span className={`${styles.thumbDot} ${styles.thumbDot1}`} aria-hidden="true" />
@@ -98,7 +101,7 @@ export default function MonthDetail() {
             />
           </div>
         </div>
-        <div className={styles.musicDetails}>
+        <div className={styles.monthNotes}>
           <div className={styles.body}>
             {entry.desc ? (
               entry.desc.split('\n\n').map((para, i) => <p key={i}>{para}</p>)
@@ -108,14 +111,11 @@ export default function MonthDetail() {
           </div>
           {entry.playlist && (
             <iframe
+              className={styles.playlist}
               src={entry.playlist.replace('open.spotify.com/', 'open.spotify.com/embed/')}
               title={`${entry.month} ${work.year} playlist`}
-              width="100%"
-              height="152"
-              frameBorder="0"
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
               loading="lazy"
-              style={{ borderRadius: '12px', marginTop: '1.5rem' }}
             />
           )}
         </div>

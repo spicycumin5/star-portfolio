@@ -440,28 +440,64 @@
 .hint {
   position: absolute;
   left: 50%;
-  bottom: 2.25rem;
+  bottom: 16%;
   transform: translateX(-50%);
   z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem 3.5rem;
   pointer-events: none;
   font-family: var(--ff-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  color: var(--text);
   white-space: nowrap;
-  animation: hintPulse 3s ease-in-out infinite;
-  transition: opacity 0.6s ease;
+  background: radial-gradient(closest-side, rgba(17, 14, 28, 0.9) 35%, transparent);
+  opacity: 0;
+  transition: opacity 0.4s ease;
 }
 
-.hintHidden {
-  opacity: 0 !important;
-  animation: none;
+/* Waits for the first stars of the reveal before speaking up. */
+.hintVisible {
+  opacity: 1;
+  transition: opacity 0.8s ease 1.2s;
 }
 
-@keyframes hintPulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.9; }
+/* A hand pulling along a dotted path. */
+.hintTrack {
+  position: relative;
+  width: 8.5rem;
+  height: 2rem;
+  background: radial-gradient(circle, var(--gold) 1px, transparent 1.5px) 0 50% / 0.6rem 0.6rem repeat-x;
+}
+
+.hintHand {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 1rem);
+  width: 2rem;
+  height: 2rem;
+  fill: var(--midnight);
+  stroke: var(--gold);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: hintDrag 2.8s ease-in-out infinite;
+}
+
+@keyframes hintDrag {
+  0%, 10% { transform: translateX(3.25rem); opacity: 0; }
+  22% { transform: translateX(3.25rem); opacity: 1; }
+  75% { transform: translateX(-3.25rem); opacity: 1; }
+  90%, 100% { transform: translateX(-3.25rem); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hintHand {
+    animation: none;
+  }
 }
 
 /* ── Status strip ── */
@@ -832,8 +868,8 @@
   }
 
   .hint {
-    bottom: 1.5rem;
-    font-size: 0.58rem;
+    padding: 1.5rem;
+    font-size: 0.72rem;
   }
 
   .zoom {

@@ -57,6 +57,11 @@ const CAPTURE_STEPS = {
     { path: '#/unit/5/optimization', wait: 2000, caption: 'Optimization: the open box' },
     { path: '#/unit/1/limit-explorer', wait: 2000, caption: 'Limit explorer' },
   ],
+  50: [
+    { click: 'text=Open the archive', caption: 'The private RealMoji archive' },
+    { click: 'text=See a deleted RealMoji', caption: 'A deleted RealMoji, still kept' },
+    { click: 'text=See old reactions', caption: 'Old reactions return above the feed' },
+  ],
 }
 
 const OUT_DIR = fileURLToPath(new URL('../public/images/sites/', import.meta.url))
