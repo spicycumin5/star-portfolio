@@ -970,7 +970,7 @@ export const WORKS = [
     desc: 'A concept that turns every RealMoji you send on BeReal into a memory of your own',
     tags: ['project', 'web app', 'demo'],
     body: '',
-    problem: 'On BeReal, a RealMoji tells a friend they were seen, but the person who sent it gets little back. The face they made is soon forgotten, and a deleted one is gone for good.',
+    problem: 'RealMojis are the strongest reminders that a user is seen and wanted. What\'s a way we could encourage participation by utilizing that?',
     built: 'A case study beside a working phone demo. Every RealMoji you send is saved to a private archive with the BeReals it went to, deleted ones are kept, and faces from a week, a month and a year ago return at the top of your feed. You can react to a friend\'s post and watch it land in the archive.',
     role: 'TODO: your part in it (solo? team? what you owned)',
     stack: ['HTML', 'CSS', 'JavaScript'],
