@@ -166,7 +166,12 @@
   flex-direction: column-reverse;
 }
 
+/* At least a screen tall so a short filtered list can't shrink the page
+   under the reader — otherwise the browser clamps the scroll position and
+   the toolbar jumps when switching filters. */
 .content {
+  min-height: 100vh;
+  min-height: 100svh;
   padding: 0 3rem 6rem;
   max-width: 1200px;
   margin: 0 auto;

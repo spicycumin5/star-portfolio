@@ -11,7 +11,7 @@ const CATEGORY_LABELS = {
 
 // Same walk order as the hero's discipline filter, minus 'all' — keeps
 // the log reading in a consistent sequence no matter which filter is active.
-const CATEGORY_ORDER = ['music', 'art', 'video', 'writing', 'code']
+const CATEGORY_ORDER = ['code', 'music', 'art', 'video', 'writing']
 
 const pad = (n) => String(n).padStart(2, '0')
 
