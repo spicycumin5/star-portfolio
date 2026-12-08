@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import WorkLogList from '../components/WorkLogList'
 import ConstellationView from '../components/ConstellationView'
@@ -45,33 +46,30 @@ function Toolbar({ view, setView, activeFilter, setActiveFilter, hud }) {
         </div>
       </div>
 
-      <div className={styles.viewToggle}>
+      {/* A labeled two-way switch: the filled side is the current view. */}
+      <div className={styles.viewToggle} role="group" aria-label="View" data-view={view}>
+        <span className={styles.viewThumb} aria-hidden="true" />
         <button
-          className={`${styles.viewBtn} ${view === 'log' ? styles.viewActive : ''}`}
+          className={`${styles.viewBtn} ${styles.viewBtnLog} ${view === 'log' ? styles.viewActive : ''}`}
           onClick={() => setView('log')}
-          aria-label="Log view"
           aria-pressed={view === 'log'}
-          title="Log view"
         >
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <rect x="3" y="5" width="18" height="1.6" rx="0.8" />
             <rect x="3" y="11.2" width="18" height="1.6" rx="0.8" />
             <rect x="3" y="17.4" width="18" height="1.6" rx="0.8" />
           </svg>
+          Logs
         </button>
-        <span className={styles.viewHint}>
-          {view === 'log' ? 'See the sky →' : '← View logs'}
-        </span>
         <button
-          className={`${styles.viewBtn} ${view === 'constellation' ? styles.viewActive : ''}`}
+          className={`${styles.viewBtn} ${styles.viewBtnSky} ${view === 'constellation' ? styles.viewActive : ''}`}
           onClick={() => setView('constellation')}
-          aria-label="Constellation view"
           aria-pressed={view === 'constellation'}
-          title="Constellation view"
         >
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" />
           </svg>
+          Sky
         </button>
       </div>
     </section>
@@ -113,7 +111,27 @@ export default function Home() {
       ? WORKS
       : WORKS.filter((w) => w.category === activeFilter)
 
-  const toolbarProps = { view, setView, activeFilter, setActiveFilter }
+  // Switching views runs as a View Transition: the toolbar holds still,
+  // the gold thumb slides across the switch, and the page cross-fades
+  // (the sky zooms in from a little closer; the log rises into place).
+  // Browsers without the API, or visitors who prefer reduced motion,
+  // just switch instantly.
+  const switchView = (next) => {
+    if (next === view) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!document.startViewTransition || reduce) {
+      setView(next)
+      return
+    }
+    const root = document.documentElement
+    root.dataset.viewSwitch = next === 'log' ? 'to-log' : 'to-sky'
+    const transition = document.startViewTransition(() => flushSync(() => setView(next)))
+    transition.finished.finally(() => {
+      delete root.dataset.viewSwitch
+    })
+  }
+
+  const toolbarProps = { view, setView: switchView, activeFilter, setActiveFilter }
 
   // Arriving from a work page ("Locate in sky", or "Back"): skip the
   // hero. { toSky } brings the sky — already aimed at the star — into

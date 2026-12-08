@@ -96,6 +96,11 @@ export function useStarfield(canvasRef, pathname) {
         phase: Math.random() * Math.PI * 2,
         gold: Math.random() < 0.08,
         depth: Math.random(),
+        // Warp flight: how far the star has been carried outward from its
+        // resting place, and a 0–1 fade for stars that just respawned.
+        wx: 0,
+        wy: 0,
+        fadeIn: 1,
       }))
     }
 
@@ -206,16 +211,65 @@ export function useStarfield(canvasRef, pathname) {
         const follow = BG_FOLLOW * (0.4 + s.depth * 0.6)
         let y = ((s.y - offset - currentCam.y * follow) % H + H) % H
         let x = ((s.x - currentCam.x * follow) % W + W) % W
+
+        // Warp: the star really travels outward from the warp center,
+        // slow near the middle and faster toward the edges (perspective),
+        // and nearer stars (higher depth) faster than far ones. Its
+        // streak is the path it just covered, stretched.
+        let travel = 0
+        let nx = 0
+        let ny = 0
+        if (warp > 0.3) {
+          const dx = x + s.wx - cx
+          const dy = y + s.wy - cy
+          const dist = Math.hypot(dx, dy) || 1
+          nx = dx / dist
+          ny = dy / dist
+          travel = warp * 0.07 * (0.25 + dist / 160) * (0.45 + s.depth)
+          s.wx += nx * travel
+          s.wy += ny * travel
+        }
+        x += s.wx
+        y += s.wy
         if (zoom > 0) {
           x = zx + (x - zx) * zoomScale
           y = zy + (y - zy) * zoomScale
         }
 
+        // Carried off screen: start over somewhere random, fading in, so
+        // the field stays evenly filled however long the warp runs.
+        if (x < -40 || x > W + 40 || y < -40 || y > H + 40) {
+          if (s.wx || s.wy) {
+            s.x = Math.random() * W
+            s.y = Math.random() * H
+            s.wx = 0
+            s.wy = 0
+            s.fadeIn = 0
+          }
+          continue
+        }
+        if (s.fadeIn < 1) s.fadeIn = Math.min(1, s.fadeIn + 0.04)
+        const a = alpha * s.fadeIn
+        const color = s.gold ? '212,147,106' : '237,229,208'
+
+        if (travel > 0.15) {
+          const len = travel * 12 * (1 + zoom)
+          const warpAlpha = Math.min(1, warp / 6) * a * 0.75
+          const grad = ctx.createLinearGradient(x, y, x - nx * len, y - ny * len)
+          grad.addColorStop(0, `rgba(${color},${warpAlpha})`)
+          grad.addColorStop(1, `rgba(${color},0)`)
+          ctx.strokeStyle = grad
+          ctx.lineWidth = s.r * (0.6 + s.depth * 0.5)
+          ctx.lineCap = 'round'
+          ctx.beginPath()
+          ctx.moveTo(x, y)
+          ctx.lineTo(x - nx * len, y - ny * len)
+          ctx.stroke()
+        }
+
         ctx.beginPath()
         ctx.arc(x, y, s.r, 0, Math.PI * 2)
-        ctx.fillStyle = s.gold
-          ? `rgba(212,147,106,${alpha * 0.9})`
-          : `rgba(237,229,208,${alpha})`
+        ctx.fillStyle = s.gold ? `rgba(212,147,106,${a * 0.9})` : `rgba(237,229,208,${a})`
         ctx.fill()
 
         // Scroll-based vertical trails
@@ -223,35 +277,13 @@ export function useStarfield(canvasRef, pathname) {
           const trailLen = trailBoost * (0.3 + s.depth)
           const dir = scrollVelocity > 0 ? 1 : -1
           const grad = ctx.createLinearGradient(x, y, x, y - dir * trailLen)
-          const color = s.gold ? '212,147,106' : '237,229,208'
-          grad.addColorStop(0, `rgba(${color},${alpha * 0.5})`)
+          grad.addColorStop(0, `rgba(${color},${a * 0.5})`)
           grad.addColorStop(1, `rgba(${color},0)`)
           ctx.strokeStyle = grad
           ctx.lineWidth = s.r
           ctx.beginPath()
           ctx.moveTo(x, y)
           ctx.lineTo(x, y - dir * trailLen)
-          ctx.stroke()
-        }
-
-        // Warp arrival: trails radiate outward from center
-        if (warp > 0.3) {
-          const dx = x - cx
-          const dy = y - cy
-          const dist = Math.hypot(dx, dy) || 1
-          const nx = dx / dist
-          const ny = dy / dist
-          const trailLen = warp * (1.5 + s.depth * 3)
-          const warpAlpha = Math.min(1, warp / 8) * 0.45
-          const color = s.gold ? '212,147,106' : '237,229,208'
-          const grad = ctx.createLinearGradient(x, y, x - nx * trailLen, y - ny * trailLen)
-          grad.addColorStop(0, `rgba(${color},${warpAlpha})`)
-          grad.addColorStop(1, `rgba(${color},0)`)
-          ctx.strokeStyle = grad
-          ctx.lineWidth = s.r * 0.8
-          ctx.beginPath()
-          ctx.moveTo(x, y)
-          ctx.lineTo(x - nx * trailLen, y - ny * trailLen)
           ctx.stroke()
         }
       }

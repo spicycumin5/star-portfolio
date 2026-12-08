@@ -157,13 +157,75 @@
 }
 
 /* Toolbar: in the log view it sits in the page column; in the
-   constellation view the same markup floats over the sky as a HUD. */
+   constellation view the same markup floats over the sky as a HUD.
+   Both share one layout (filters left, Logs/Sky switch right, same
+   column and offset) so nothing moves when switching views. */
 .toolbar {
-  padding: 0 3rem;
+  box-sizing: border-box;
+  width: 100%;
   max-width: 1200px;
   margin: 0 auto;
+  padding: 4.75rem 3rem 0;
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.5rem;
+}
+
+.toolbar .viewToggle {
+  margin-bottom: 0;
+}
+
+/* ── Logs ⇄ Sky transition ──
+   The toolbar is its own layer so it stays put while the rest of the
+   page cross-fades underneath it. */
+.toolbar {
+  view-transition-name: view-toolbar;
+}
+
+:global(::view-transition-group(view-thumb)) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+:global(::view-transition-group(view-toolbar)) {
+  animation: none;
+}
+
+:global(::view-transition-old(root)) {
+  animation: viewOut 0.35s ease-in both;
+}
+
+:global(::view-transition-new(root)) {
+  animation: viewInLog 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+:global(html[data-view-switch='to-sky'])::view-transition-new(root) {
+  animation-name: viewInSky;
+  animation-duration: 0.8s;
+}
+
+@keyframes viewOut {
+  to {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+
+@keyframes viewInLog {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes viewInSky {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+    filter: blur(6px);
+  }
 }
 
 /* At least a screen tall so a short filtered list can't shrink the page
@@ -172,7 +234,7 @@
 .content {
   min-height: 100vh;
   min-height: 100svh;
-  padding: 0 3rem 6rem;
+  padding: 3.5rem 3rem 6rem;
   max-width: 1200px;
   margin: 0 auto;
 }
@@ -189,17 +251,9 @@
 .hud {
   position: absolute;
   z-index: 5;
-  top: 4.75rem;
+  top: 0;
   left: 0;
   right: 0;
-  max-width: none;
-  margin: 0;
-  padding: 0 3rem;
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1.5rem;
   /* Only the controls themselves should catch the pointer — the sky
      underneath has to stay draggable between them. */
   pointer-events: none;
@@ -210,28 +264,13 @@
   pointer-events: auto;
 }
 
-.hud .filterLabel {
-  margin-bottom: 0.75rem;
-}
-
-.hud .filterBar {
-  margin-bottom: 0;
-}
-
 .hud .filterBtn {
-  min-height: 2.25rem;
-  padding: 0.4rem 1.05rem;
-  font-size: 0.66rem;
   background: rgba(17, 14, 28, 0.35);
   backdrop-filter: blur(3px);
 }
 
 .hud .filterActive {
   background: var(--gold-glow);
-}
-
-.hud .viewToggle {
-  margin-bottom: 0;
 }
 
 .filterLabel {
@@ -241,79 +280,114 @@
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--muted);
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.75rem;
 }
 
 .filterBar {
   display: flex;
   justify-content: flex-start;
   gap: 0.5rem;
-  margin-bottom: 3.5rem;
   flex-wrap: wrap;
 }
 
+/* The Logs / Sky switch: one pill with two labeled halves, the current
+   view filled in gold so it reads as a choice rather than a pair of
+   stray icons. */
 .viewToggle {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 1.5rem;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  align-self: flex-end;
+  gap: 0.25rem;
+  padding: 0.25rem;
   margin-bottom: 1.25rem;
+  border: 0.5px solid var(--gold-dim);
+  border-radius: 2rem;
+  background: rgba(17, 14, 28, 0.55);
+  backdrop-filter: blur(4px);
 }
 
-/* A nudge toward the constellation view — echoes the hero's "Scroll to
-   explore" cue, pointing at the star icon instead of down the page. */
-.viewHint {
-  font-family: var(--ff-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--gold);
-  white-space: nowrap;
-  animation: fadeUp 0.5s ease both;
+/* The gold fill behind the current half. It's its own element (with
+   its own view-transition-name) so it slides across when the view
+   changes instead of jumping. */
+.viewThumb {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  width: calc((100% - 0.75rem) / 2);
+  border-radius: 2rem;
+  background: var(--gold);
+  view-transition-name: view-thumb;
+  transition: transform 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* The labels get their own layers too, so the sliding thumb passes
+   under them rather than over them. */
+.viewBtnLog {
+  view-transition-name: view-btn-log;
+}
+
+.viewBtnSky {
+  view-transition-name: view-btn-sky;
+}
+
+.viewToggle[data-view='constellation'] .viewThumb {
+  transform: translateX(calc(100% + 0.25rem));
 }
 
 .viewBtn {
-  display: flex;
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 1.15rem;
   border: none;
+  border-radius: 2rem;
   background: transparent;
-  color: var(--faint);
+  font-family: var(--ff-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
   cursor: pointer;
-  transition: color 0.3s, transform 0.3s;
+  transition: color 0.25s, background 0.25s;
 }
 
 .viewBtn svg {
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  flex-shrink: 0;
 }
 
 .viewBtn:hover {
-  color: var(--muted);
-  transform: scale(1.1);
+  color: var(--text);
 }
 
-.viewActive {
-  color: var(--gold);
+.viewBtn:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 2px;
 }
 
+.viewActive,
 .viewActive:hover {
-  color: var(--gold);
+  color: var(--midnight);
+  cursor: default;
 }
 
 .filterBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
+  min-height: 2.25rem;
   font-family: var(--ff-mono);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  padding: 0.55rem 1.4rem;
+  padding: 0.4rem 1.05rem;
   border: 0.5px solid var(--rim);
   background: transparent;
   color: var(--muted);
@@ -338,34 +412,33 @@
     padding: 5rem 2rem 3.5rem;
   }
   .toolbar {
-    padding: 0 2rem;
-  }
-  .hud {
-    padding: 0 2rem;
+    padding-left: 2rem;
+    padding-right: 2rem;
   }
   .content {
-    padding: 0 2rem 5rem;
+    padding: 3.5rem 2rem 5rem;
   }
 }
 
 @media (max-width: 700px) {
-  /* On phones the HUD stacks: toggle row first, then the filter chips. */
-  .hud {
-    top: 4rem;
+  /* On phones the toolbar stacks: toggle row first, then the filter
+     chips. Same in both views. */
+  .toolbar {
+    padding-top: 4rem;
     flex-direction: column-reverse;
     align-items: stretch;
     gap: 0.5rem;
   }
-  .hud .viewToggle {
-    justify-content: flex-end;
+  .viewToggle {
+    align-self: flex-end;
   }
-  .hud .filterLabel {
+  .filterLabel {
     display: none;
   }
-  .hud .filterBar {
+  .filterBar {
     gap: 0.35rem;
   }
-  .hud .filterBtn {
+  .filterBtn {
     min-height: 2rem;
     padding: 0.3rem 0.8rem;
     font-size: 0.6rem;
@@ -374,13 +447,11 @@
 
 @media (max-width: 600px) {
   .toolbar {
-    padding: 0 1.5rem;
-  }
-  .hud {
-    padding: 0 1.5rem;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
   }
   .content {
-    padding: 0 1.5rem 4rem;
+    padding: 3rem 1.5rem 4rem;
   }
 }
 /* While the constellation dives into a clicked star, the rest of the

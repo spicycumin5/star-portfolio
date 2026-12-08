@@ -6,6 +6,7 @@ import { buildLayout } from './skyLayout'
 import { buildCatalog } from './starCatalog'
 import { CONSTELLATIONS, WORLD, HOME_CAMERA } from '../data/constellations'
 import { sourceName } from '../data/site'
+import { playStarFlare } from '../utils/starFlare'
 import styles from './ConstellationView.module.css'
 
 // Essays live off-site, so the strip says where a click will take you
@@ -37,7 +38,7 @@ function colorForCategory(category) {
 }
 
 // How long the click-to-dive zoom runs before the route changes.
-const DIVE_MS = 700
+const DIVE_MS = 800
 // Matches .line's stroke-width (screen px) in ConstellationView.module.css.
 const LINE_WIDTH_PX = 0.75
 // Below this width the sky is small enough that drifting stars slide into
@@ -436,19 +437,25 @@ export default function ConstellationView({ works, activeFilter }) {
 
     // Dive: zoom the sky in on the clicked star (where the camera has it
     // right now) while the background starfield warps toward the same
-    // screen point, then hand off to the work page (whose arrival burst
-    // the starfield already plays).
+    // screen point and the star flares into a glow that fills the screen.
+    // Then hand off to the work page, which fades in out of that glow
+    // (the starfield plays its arrival burst behind it).
     const origin = camera.project(star.x, star.y, star.depth)
     camera.freeze()
     setDiveOrigin(origin)
     document.documentElement.dataset.diving = ''
     const rect = containerRef.current.getBoundingClientRect()
-    window.dispatchEvent(
-      new CustomEvent(DIVE_EVENT, {
-        detail: { x: rect.left + origin.x, y: rect.top + origin.y, duration: DIVE_MS },
-      })
-    )
-    setTimeout(() => navigate(`/work/${work.id}`), DIVE_MS)
+    const screen = { x: rect.left + origin.x, y: rect.top + origin.y }
+    window.dispatchEvent(new CustomEvent(DIVE_EVENT, { detail: { ...screen, duration: DIVE_MS } }))
+    const flare = playStarFlare({
+      ...screen,
+      color: colorForCategory(work.category),
+      duration: DIVE_MS,
+    })
+    setTimeout(() => {
+      navigate(`/work/${work.id}`)
+      flare.reveal()
+    }, DIVE_MS)
   }
 
   function handleStarClick(star) {

@@ -1,5 +1,5 @@
 import { Routes, Route, useLocation } from 'react-router-dom'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import Nav from './components/Nav'
 import StarCanvas from './components/StarCanvas'
 import Home from './pages/Home'
@@ -11,7 +11,9 @@ import NotFound from './pages/NotFound'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  // Before paint, so a new page never flashes at the old scroll position.
+  // Instant, overriding the site-wide smooth scrolling for this jump.
+  useLayoutEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }) }, [pathname])
   return null
 }
 
