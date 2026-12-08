@@ -159,12 +159,11 @@
 /* Toolbar: in the log view it sits in the page column; in the
    constellation view the same markup floats over the sky as a HUD.
    Both share one layout (filters left, Logs/Sky switch right, same
-   column and offset) so nothing moves when switching views. */
+   offset) so nothing moves when switching views. Full width, inset
+   like the nav so they line up with its logo and links. */
 .toolbar {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
   padding: 4.75rem 3rem 0;
   display: flex;
   flex-direction: row;
@@ -235,8 +234,6 @@
   min-height: 100vh;
   min-height: 100svh;
   padding: 3.5rem 3rem 6rem;
-  max-width: 1200px;
-  margin: 0 auto;
 }
 
 /* ── Sky section ──
