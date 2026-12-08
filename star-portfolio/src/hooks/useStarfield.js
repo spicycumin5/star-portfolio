@@ -96,10 +96,7 @@ export function useStarfield(canvasRef, pathname) {
         phase: Math.random() * Math.PI * 2,
         gold: Math.random() < 0.08,
         depth: Math.random(),
-        // Warp flight: how far the star has been carried outward from its
-        // resting place, and a 0–1 fade for stars that just respawned.
-        wx: 0,
-        wy: 0,
+        // 0–1 fade-in for stars that just respawned after a warp.
         fadeIn: 1,
       }))
     }
@@ -215,38 +212,39 @@ export function useStarfield(canvasRef, pathname) {
         // Warp: the star really travels outward from the warp center,
         // slow near the middle and faster toward the edges (perspective),
         // and nearer stars (higher depth) faster than far ones. Its
-        // streak is the path it just covered, stretched.
+        // streak is the path it just covered, stretched. The travel moves
+        // the star's own position, so the wrap above keeps treating every
+        // star alike; a separate offset would keep displaced stars out of
+        // the edge bands for good and thin the edges after each warp.
         let travel = 0
         let nx = 0
         let ny = 0
         if (warp > 0.3) {
-          const dx = x + s.wx - cx
-          const dy = y + s.wy - cy
+          const dx = x - cx
+          const dy = y - cy
           const dist = Math.hypot(dx, dy) || 1
           nx = dx / dist
           ny = dy / dist
           travel = warp * 0.07 * (0.25 + dist / 160) * (0.45 + s.depth)
-          s.wx += nx * travel
-          s.wy += ny * travel
+          const tx = x + nx * travel
+          const ty = y + ny * travel
+          if (tx < 0 || tx >= W || ty < 0 || ty >= H) {
+            // Carried off screen: start over somewhere random, fading in,
+            // rather than wrapping in at the opposite edge mid-streak.
+            s.x = Math.random() * W
+            s.y = Math.random() * H
+            s.fadeIn = 0
+            continue
+          }
+          s.x += nx * travel
+          s.y += ny * travel
+          x = tx
+          y = ty
         }
-        x += s.wx
-        y += s.wy
         if (zoom > 0) {
           x = zx + (x - zx) * zoomScale
           y = zy + (y - zy) * zoomScale
-        }
-
-        // Carried off screen: start over somewhere random, fading in, so
-        // the field stays evenly filled however long the warp runs.
-        if (x < -40 || x > W + 40 || y < -40 || y > H + 40) {
-          if (s.wx || s.wy) {
-            s.x = Math.random() * W
-            s.y = Math.random() * H
-            s.wx = 0
-            s.wy = 0
-            s.fadeIn = 0
-          }
-          continue
+          if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue
         }
         if (s.fadeIn < 1) s.fadeIn = Math.min(1, s.fadeIn + 0.04)
         const a = alpha * s.fadeIn
