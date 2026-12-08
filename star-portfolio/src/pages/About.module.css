@@ -125,6 +125,101 @@
   background: var(--gold-glow);
 }
 
+button.cvLink {
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ── Resume viewer ── */
+.resumeDialog {
+  width: min(900px, 94vw);
+  height: 92vh;
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0.5px solid var(--gold-dim);
+  border-radius: 4px;
+  background: var(--deep);
+  color: var(--text);
+}
+
+.resumeDialog[open] {
+  animation: resumeIn 0.25s ease-out;
+}
+
+.resumeDialog::backdrop {
+  background: rgba(10, 8, 18, 0.78);
+  backdrop-filter: blur(3px);
+}
+
+@keyframes resumeIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.resumeInner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.resumeBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1.1rem;
+  border-bottom: 0.5px solid var(--rim);
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.resumeTitle {
+  color: var(--gold);
+}
+
+.resumeActions {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.resumeActions a {
+  color: var(--muted);
+  transition: color 0.2s;
+}
+
+.resumeActions a:hover {
+  color: var(--gold);
+}
+
+.resumeActions button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 1rem;
+  cursor: pointer;
+  line-height: 1;
+  transition: color 0.2s;
+}
+
+.resumeActions button:hover {
+  color: var(--text);
+}
+
+.resumeFrame {
+  flex: 1;
+  width: 100%;
+  border: none;
+  background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resumeDialog[open] { animation: none; }
+}
+
 /* ── Right ── */
 .right {
   padding-top: 2rem;

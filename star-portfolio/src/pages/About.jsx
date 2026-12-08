@@ -1,8 +1,12 @@
+import { useRef } from 'react'
 import { usePageMeta } from '../hooks/usePageMeta'
 import styles from './About.module.css'
 
+const RESUME_URL = encodeURI('/Kyumin Han Resume.pdf')
+
 export default function About() {
   usePageMeta({ title: 'About', description: 'Who Kyumin Han is and what they make: music, art, video, writing, and code.' })
+  const resumeRef = useRef(null)
   return (
     <div className={styles.page}>
       <div className={styles.grid}>
@@ -28,10 +32,28 @@ export default function About() {
             </p>
           </div>
 
-          {/* CV / Resume link — the PDF lives at public/kyumin-han-resume.pdf */}
-          <a href="/kyumin-han-resume.pdf" target="_blank" rel="noreferrer" className={styles.cvLink}>
-            Download Resume ↗
-          </a>
+          {/* Resume — opens the PDF in an in-page viewer (public/Kyumin Han Resume.pdf) */}
+          <button type="button" className={styles.cvLink} onClick={() => resumeRef.current?.showModal()}>
+            View Resume ✦
+          </button>
+
+          <dialog
+            ref={resumeRef}
+            className={styles.resumeDialog}
+            aria-label="Resume"
+            onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close() }}
+          >
+            <div className={styles.resumeInner}>
+              <div className={styles.resumeBar}>
+                <span className={styles.resumeTitle}>Resume</span>
+                <div className={styles.resumeActions}>
+                  <a href={RESUME_URL} target="_blank" rel="noreferrer">Open in new tab ↗</a>
+                  <button type="button" onClick={() => resumeRef.current?.close()} aria-label="Close resume">✕</button>
+                </div>
+              </div>
+              <iframe src={`${RESUME_URL}#view=FitH`} title="Kyumin Han resume" className={styles.resumeFrame} />
+            </div>
+          </dialog>
         </div>
 
         {/* Right column */}
