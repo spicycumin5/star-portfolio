@@ -159,12 +159,13 @@
 /* Toolbar: in the log view it sits in the page column; in the
    constellation view the same markup floats over the sky as a HUD.
    Both share one layout (filters left, Logs/Sky switch right, same
-   offset) so nothing moves when switching views. Full width, inset
-   like the nav so they line up with its logo and links. */
+   offset) so nothing moves when switching views. Nearly full width:
+   a side inset that grows with the screen (3rem on small laptops, ~6vw
+   on wide screens), shared with the log list so the two line up. */
 .toolbar {
   box-sizing: border-box;
   width: 100%;
-  padding: 4.75rem 3rem 0;
+  padding: 4.75rem var(--side-inset) 0;
   display: flex;
   flex-direction: row;
   justify-content: space-between;
@@ -233,13 +234,18 @@
 .content {
   min-height: 100vh;
   min-height: 100svh;
-  padding: 3.5rem 3rem 6rem;
+  padding: 3.5rem var(--side-inset) 6rem;
 }
 
 /* ── Sky section ──
    Full bleed: no column, no padding. ConstellationView fills it with a
    100svh window onto the sky; the HUD below is absolutely positioned
    over it. */
+.toolbar,
+.content {
+  --side-inset: clamp(3rem, 6vw, 8rem);
+}
+
 .skySection {
   position: relative;
   width: 100%;
