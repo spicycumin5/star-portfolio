@@ -74,9 +74,10 @@ export function constellationNeighbors(works, work) {
 
 /**
  * Send the visitor to the home sky with the camera on (x, y). `focus`
- * also opens that work's catalogue panel on arrival.
+ * also opens that work's catalogue panel on arrival. `calm` skips the
+ * background's warp burst (for returning, rather than travelling).
  */
-export function goToSky(navigate, { x, y, zoom, focusId, filter }) {
+export function goToSky(navigate, { x, y, zoom, focusId, filter, calm = false }) {
   try {
     sessionStorage.setItem('skyCamera', JSON.stringify({ x, y, zoom }))
     sessionStorage.setItem('homeView', 'constellation')
@@ -84,7 +85,7 @@ export function goToSky(navigate, { x, y, zoom, focusId, filter }) {
   } catch {
     // Without storage the sky just opens where it normally would.
   }
-  navigate(filter ? `/?filter=${filter}` : '/', { state: { toSky: true } })
+  navigate(filter ? `/?filter=${filter}` : '/', { state: { toSky: true, calm } })
 }
 
 /** The zoom the visitor last left the sky at this session, if any. */

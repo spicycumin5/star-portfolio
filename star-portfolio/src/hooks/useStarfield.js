@@ -15,12 +15,17 @@ export const SKY_CAMERA_EVENT = 'starfield:camera'
 // per star by depth so nearer pinpoints slide a touch more than far ones.
 const BG_FOLLOW = 0.12
 
-export function useStarfield(canvasRef, pathname) {
+export function useStarfield(canvasRef, pathname, calm = false) {
   const warpRef = useRef(8)
+  // Until this time, the parallax snaps to the scroll position instead of
+  // gliding after it — so the instant scroll jump that comes with a calm
+  // arrival (e.g. back to the sky) doesn't streak the stars either.
+  const calmUntilRef = useRef(0)
 
-  // Reset warp burst on every route change
+  // Warp burst on every route change, unless the link asked for a calm one.
   useEffect(() => {
-    warpRef.current = 8
+    warpRef.current = calm ? 0 : 8
+    calmUntilRef.current = calm ? performance.now() + 500 : 0
   }, [pathname])
 
   useEffect(() => {
@@ -172,8 +177,14 @@ export function useStarfield(canvasRef, pathname) {
       ctx.clearRect(0, 0, W, H)
 
       const prevScroll = currentScroll
-      currentScroll += (targetScroll - currentScroll) * 0.07
-      scrollVelocity = currentScroll - prevScroll
+      if (t < calmUntilRef.current) {
+        targetScroll = window.scrollY
+        currentScroll = targetScroll
+        scrollVelocity = 0
+      } else {
+        currentScroll += (targetScroll - currentScroll) * 0.07
+        scrollVelocity = currentScroll - prevScroll
+      }
       currentCam.x += (targetCam.x - currentCam.x) * 0.07
       currentCam.y += (targetCam.y - currentCam.y) * 0.07
 

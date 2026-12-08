@@ -30,6 +30,18 @@
   animation: warpIn 1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
 }
 
+/* Previous / Next: browsing, not travelling. Just a short fade in place,
+   no rise or blur. */
+.pageCalm {
+  animation: calmIn 0.35s ease-out both;
+}
+
+@keyframes calmIn {
+  from {
+    opacity: 0;
+  }
+}
+
 /* ── Ambient decorative stars ── */
 
 .deco {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom'
 import { WORKS } from '../data/works'
 import CodeLinkCard from '../components/CodeLinkCard'
 import FinderChart from '../components/FinderChart'
@@ -24,6 +24,8 @@ export default function WorkDetail() {
   const [openTrack, setOpenTrack] = useState(null)
   const [artAspect, setArtAspect] = useState(null)
   const navigate = useNavigate()
+  // Arrived via Previous / Next: a quiet fade instead of the warp-in.
+  const calm = Boolean(useLocation().state?.calm)
   // Previous / Next walk the work's own constellation, star to star.
   const { prev, next } = work ? constellationNeighbors(WORKS, work) : {}
   const { star, entry } = work ? findStar(WORKS, work) : {}
@@ -223,15 +225,20 @@ export default function WorkDetail() {
   function handleBack(e) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
     e.preventDefault()
+    // Going back is returning, not travelling: no warp burst.
     if (fromLog || !star) {
-      navigate('/', { state: { toWork: work.id } })
+      navigate('/', { state: { toWork: work.id, calm: true } })
       return
     }
-    goToSky(navigate, { x: star.x, y: star.y, zoom: savedSkyZoom() ?? 1 })
+    goToSky(navigate, { x: star.x, y: star.y, zoom: savedSkyZoom() ?? 1, calm: true })
   }
 
   return (
-    <div className={`${styles.page} ${isSplit ? styles.pageWide : ''}`}>
+    <div
+      // Remount per work so the arrival animation replays on Previous / Next.
+      key={work.id}
+      className={`${styles.page} ${isSplit ? styles.pageWide : ''} ${calm ? styles.pageCalm : ''}`}
+    >
       <span className={`${styles.deco} ${styles.deco1}`} aria-hidden="true">✦</span>
       <span className={`${styles.deco} ${styles.deco2}`} aria-hidden="true">✦</span>
 
@@ -354,7 +361,7 @@ export default function WorkDetail() {
           into the neighbouring one. */}
       <nav className={styles.workNav} aria-label={`More in ${constellationName(work.category)}`}>
         {prev ? (
-          <Link className={styles.navBtn} to={`/work/${prev.work.id}`}>
+          <Link className={styles.navBtn} to={`/work/${prev.work.id}`} state={{ calm: true }}>
             <span className={styles.navArrow} aria-hidden="true">←</span>
             <span className={styles.navText}>
               <span className={styles.navLabel}>
@@ -367,7 +374,7 @@ export default function WorkDetail() {
           </Link>
         ) : <span />}
         {next ? (
-          <Link className={`${styles.navBtn} ${styles.navNext}`} to={`/work/${next.work.id}`}>
+          <Link className={`${styles.navBtn} ${styles.navNext}`} to={`/work/${next.work.id}`} state={{ calm: true }}>
             <span className={styles.navText}>
               <span className={styles.navLabel}>
                 {next.crossing
