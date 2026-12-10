@@ -1022,6 +1022,29 @@ export const WORKS = [
     link: 'https://github.com/spicycumin5/choose-the-better-thing',
     linkLabel: 'View on GitHub',
   },
+  {
+    id: 53,
+    category: 'code',
+    emoji: '⟨/⟩',
+    bg: '#0a1520',
+    title: 'Wander',
+    year: '2026',
+    desc: 'A spontaneous trip planner',
+    tags: ['project', 'web app'],
+    body: '',
+    problem: 'I\'m dangerously spontaneous when it comes to travelling. As much as I love chance-encounters, I\'ve also grown aware of the importance of planning',
+    built: 'A spontaneous trip planner. You pick a start, a departure time and a deadline, and it suggests places along the way, fits them into your window, and draws the route and a timeline. It is weather-aware: rain puts indoor ideas first, It checks opening hours against your arrival time, It caches results in the browser and falls back to other services when one is down or rate-limited, and It exports an .ics calendar file.',
+    role: 'TODO: your part in it (solo? team? what you owned)',
+    stack: ['Leaflet', 'OpenStreetMap', 'OSRM', 'Wikipedia API'],
+    learned: 'TODO: the one thing you would tell a teammate about it',
+    image: '/images/sites/53.jpg',
+    shots: [
+      { src: '/images/sites/53.jpg', caption: 'Pick a starting point on the map', kind: 'desktop' },
+      { src: '/images/sites/53-m.jpg', caption: 'On a phone', kind: 'mobile' },
+    ],
+    link: 'https://wander-ten-sigma.vercel.app/',
+    linkLabel: 'Try It!',
+  },
 ]
 
 
