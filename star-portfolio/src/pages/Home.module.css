@@ -20,7 +20,6 @@
 
 .hero {
   position: relative;
-  transition: opacity 0.4s ease-in;
   min-height: 100vh;
   min-height: 100svh;
   display: flex;
@@ -45,31 +44,26 @@
   animation: warpIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
 }
 
-/* A second, larger mark anchored to the page itself rather than the
-   text — it balances the chart's left-anchored spread on wide
-   viewports instead of sitting in a tidy lockup with the name. */
-.sideMark {
+/* The eyepiece is anchored to the hero itself rather than the text on
+   wide screens — it balances the log's left-anchored column. On narrow
+   ones it drops into the flow, between the log and the scroll cue. */
+.eyepieceSlot {
   position: absolute;
-  right: clamp(1.5rem, 5vw, 4.5rem);
+  right: clamp(2rem, 7vw, 6rem);
   top: 50%;
   transform: translateY(-50%);
-  height: clamp(160px, 24vw, 320px);
-  width: auto;
-  opacity: 0.85;
-  pointer-events: none;
-  animation: warpIn 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
 }
 
-@media (max-width: 1300px) {
-  .sideMark {
-    height: clamp(120px, 18vw, 220px);
-    opacity: 0.6;
-  }
+.eyepieceSlot > * {
+  animation: warpIn 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both;
 }
 
 @media (max-width: 980px) {
-  .sideMark {
-    display: none;
+  .eyepieceSlot {
+    position: static;
+    transform: none;
+    width: 100%;
+    margin: 0 0 2.5rem;
   }
 }
 
@@ -249,6 +243,47 @@
 .skySection {
   position: relative;
   width: 100%;
+  /* The stage starts a little oversized (see the descent below). */
+  overflow: clip;
+}
+
+/* ── Descent ──
+   As the hero scrolls away, it recedes (fades, lifts, shrinks a touch)
+   while the sky comes up to meet the visitor: it starts dim and a little
+   too close, and settles to its real size exactly as it fills the
+   screen. --descent runs 0 → 1 (see useDescent); every rule here is
+   scoped to [data-descent], which the hook only sets when motion is
+   allowed, so without it everything simply sits at rest. Once the
+   descent completes ([data-descended]) the sky's transform drops to
+   none, so dragging and hovering stars map exactly. */
+.page[data-descent] .hero {
+  opacity: calc(1 - var(--descent, 0) * 1.15);
+  transform: translateY(calc(var(--descent, 0) * -6vh)) scale(calc(1 - var(--descent, 0) * 0.05));
+  transform-origin: 50% 35%;
+}
+
+.page[data-descent] .skyStage {
+  opacity: calc(0.3 + var(--descent, 0) * 0.7);
+  transform: scale(calc(1.12 - var(--descent, 0) * 0.12));
+}
+
+.page[data-descent][data-descended] .skyStage {
+  opacity: 1;
+  transform: none;
+}
+
+/* The HUD fades in over the last stretch, and only takes clicks once
+   it's actually visible (or when a keyboard visitor tabs into it). */
+.page[data-descent] .hud {
+  opacity: clamp(0, calc((var(--descent, 0) - 0.65) / 0.3), 1);
+}
+
+.page[data-descent]:not([data-near]) .hud button {
+  pointer-events: none;
+}
+
+.page[data-descent] .hud:focus-within {
+  opacity: 1;
 }
 
 .hud {
@@ -260,7 +295,6 @@
   /* Only the controls themselves should catch the pointer — the sky
      underneath has to stay draggable between them. */
   pointer-events: none;
-  transition: opacity 0.4s ease-in;
 }
 
 .hud button {
@@ -462,6 +496,6 @@
    ConstellationView and cleared when it unmounts). */
 :global(html[data-diving]) .hero,
 :global(html[data-diving]) .toolbar {
-  opacity: 0;
+  opacity: 0 !important;
   transition: opacity 0.4s ease-in;
 }

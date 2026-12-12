@@ -3,8 +3,10 @@ import { flushSync } from 'react-dom'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import WorkLogList from '../components/WorkLogList'
 import ConstellationView from '../components/ConstellationView'
+import Eyepiece from '../components/Eyepiece'
 import { WORKS } from '../data/works'
 import { usePageMeta } from '../hooks/usePageMeta'
+import { useDescent } from '../hooks/useDescent'
 import styles from './Home.module.css'
 
 const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
@@ -140,9 +142,19 @@ export default function Home() {
   const location = useLocation()
   const navigate = useNavigate()
   const skyRef = useRef(null)
+  const pageRef = useRef(null)
+  const heroRef = useRef(null)
+  useDescent(pageRef, heroRef)
   useEffect(() => {
     const { toSky, toWork } = location.state || {}
     if (!toSky && toWork == null) return undefined
+    // From the log's own constellation glyphs, Home is already mounted
+    // in the log view: switch first, and this runs again once the sky
+    // (which reads the stored camera as it mounts) is on the page.
+    if (toSky && view !== 'constellation') {
+      setView('constellation')
+      return undefined
+    }
     const id = requestAnimationFrame(() => {
       const target = toSky
         ? skyRef.current
@@ -152,18 +164,13 @@ export default function Home() {
       navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
     })
     return () => cancelAnimationFrame(id)
-  }, [location, navigate])
+  }, [location, navigate, view])
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} ref={pageRef}>
       {/* Hero */}
-      <section className={styles.hero}>
+      <section className={styles.hero} ref={heroRef}>
         <h1 className={styles.identityName}>✦ Kyumin Han ✦</h1>
-
-        {/* A larger mark anchored to the right — balances the chart's
-            left-anchored spread and fills what was otherwise dead air
-            on wide viewports. */}
-        <img src="/images/KYUMINlogo%20(2).webp" alt="" width="1000" height="1000" className={styles.sideMark} />
 
         {/* Not a chart — a logbook page. What's charted below is the
             real sky; this is just the entry written the night it was
@@ -190,6 +197,14 @@ export default function Home() {
           </p>
         </div>
 
+        {/* A telescope touring the sky below — anchored to the right on
+            wide screens, where it balances the log's left-anchored
+            column; beneath the log on narrow ones. It shows what the
+            stars are before the visitor has to scroll to find out. */}
+        <div className={styles.eyepieceSlot}>
+          <Eyepiece works={WORKS} />
+        </div>
+
         <div className={styles.divider}>Scroll to explore</div>
       </section>
 
@@ -205,7 +220,11 @@ export default function Home() {
            floating over it. ConstellationView's root is the 100svh window. */
         <section className={styles.skySection} ref={skyRef}>
           <Toolbar {...toolbarProps} hud />
-          <ConstellationView works={WORKS} activeFilter={activeFilter} />
+          {/* Scales and brightens into place as the hero is scrolled
+              away (see useDescent). */}
+          <div className={styles.skyStage}>
+            <ConstellationView works={WORKS} activeFilter={activeFilter} />
+          </div>
         </section>
       )}
     </div>

@@ -1,0 +1,128 @@
+/* ── Constellation glyph ──
+   A section's constellation, small, in the log view. Sky units inside
+   the svg; strokes are screen px. Takes its color from the section's
+   --accent. */
+
+.glyph {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+  cursor: pointer;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent, var(--gold)) 7%, transparent) 0%,
+    transparent 70%
+  );
+}
+
+.line {
+  stroke: color-mix(in srgb, var(--accent, var(--gold)) 45%, transparent);
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.25s;
+}
+
+.lineActive {
+  stroke: var(--accent, var(--gold));
+}
+
+.ghost {
+  fill: rgba(237, 229, 208, 0.16);
+}
+
+.star {
+  fill: #f3ecdc;
+  transition: fill 0.25s;
+  pointer-events: none;
+}
+
+.outlier {
+  fill: rgba(237, 229, 208, 0.6);
+}
+
+.starActive {
+  fill: var(--accent, var(--gold));
+  filter: drop-shadow(0 0 2px var(--accent, var(--gold)));
+}
+
+.hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.marker {
+  pointer-events: none;
+}
+
+.reticle {
+  fill: none;
+  stroke: var(--accent, var(--gold));
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.pulse {
+  fill: none;
+  stroke: var(--accent, var(--gold));
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 2.2s ease-out infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  font-family: var(--ff-mono);
+  text-align: center;
+}
+
+.name {
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent, var(--gold));
+}
+
+.locate {
+  padding: 0.3rem 0.2rem;
+  border: none;
+  background: none;
+  font-family: var(--ff-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.25s;
+}
+
+.locate:hover {
+  color: var(--accent, var(--gold));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+    opacity: 0;
+  }
+}

@@ -11,6 +11,15 @@ export const DIVE_EVENT = 'starfield:dive'
 // detail: { x, y } — the camera's displacement from home, in CSS px.
 export const SKY_CAMERA_EVENT = 'starfield:camera'
 
+// Dispatched by the home page as the visitor scrolls from the hero down
+// into the sky: the field leans in around the screen's center, so the
+// scroll reads as travelling forward into it rather than sliding past.
+// detail: { p } — 0 at the top of the hero, 1 once the sky has arrived.
+export const DESCENT_EVENT = 'starfield:descent'
+
+// How much nearer the field gets over a full descent.
+const DESCENT_ZOOM = 0.14
+
 // How much of the sky camera's movement the background copies, scaled
 // per star by depth so nearer pinpoints slide a touch more than far ones.
 const BG_FOLLOW = 0.12
@@ -45,6 +54,8 @@ export function useStarfield(canvasRef, pathname, calm = false) {
     let zoom = 0
     let targetCam = { x: 0, y: 0 }
     let currentCam = { x: 0, y: 0 }
+    let targetDescent = 0
+    let currentDescent = 0
     // Logical (CSS px) size. The canvas's backing store is scaled by the
     // device pixel ratio so stars stay crisp on high-DPI screens, capped
     // at 2x since finer than that is invisible and costs fill rate.
@@ -119,6 +130,10 @@ export function useStarfield(canvasRef, pathname, calm = false) {
       targetCam = { x: e.detail.x, y: e.detail.y }
     }
 
+    function onDescent(e) {
+      targetDescent = e.detail.p
+    }
+
     function spawnShootingStar(W, H) {
       const angle = (Math.random() * 20 + 25) * (Math.PI / 180)
       const speed = Math.random() * 6 + 8
@@ -187,6 +202,8 @@ export function useStarfield(canvasRef, pathname, calm = false) {
       }
       currentCam.x += (targetCam.x - currentCam.x) * 0.07
       currentCam.y += (targetCam.y - currentCam.y) * 0.07
+      currentDescent += (targetDescent - currentDescent) * 0.08
+      const descentScale = 1 + currentDescent * DESCENT_ZOOM
 
       const PARALLAX_STRENGTH = 0.12
       const trailBoost = Math.min(Math.abs(scrollVelocity) * 0.5, 6)
@@ -252,6 +269,13 @@ export function useStarfield(canvasRef, pathname, calm = false) {
           x = tx
           y = ty
         }
+        // The descent leans in around the screen's center first; a dive's
+        // zoom (around the clicked star) then applies on top of it.
+        if (currentDescent > 0.0005) {
+          x = W / 2 + (x - W / 2) * descentScale
+          y = H / 2 + (y - H / 2) * descentScale
+          if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue
+        }
         if (zoom > 0) {
           x = zx + (x - zx) * zoomScale
           y = zy + (y - zy) * zoomScale
@@ -311,6 +335,7 @@ export function useStarfield(canvasRef, pathname, calm = false) {
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener(DIVE_EVENT, onDive)
     window.addEventListener(SKY_CAMERA_EVENT, onCamera)
+    window.addEventListener(DESCENT_EVENT, onDescent)
     nextShootAt = performance.now() + Math.random() * 6000 + 4000
     animId = requestAnimationFrame(draw)
 
@@ -320,6 +345,7 @@ export function useStarfield(canvasRef, pathname, calm = false) {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener(DIVE_EVENT, onDive)
       window.removeEventListener(SKY_CAMERA_EVENT, onCamera)
+      window.removeEventListener(DESCENT_EVENT, onDescent)
     }
   }, [canvasRef])
 }

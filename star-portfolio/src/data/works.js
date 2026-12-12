@@ -13,6 +13,9 @@
 //    body     long description shown on the detail page
 //    link     external URL (optional — e.g. SoundCloud, GitHub)
 //    linkLabel text for the external link button (optional)
+//    featured  optional true — the hero's eyepiece tours only featured
+//             works. With none marked, it picks a random work with an
+//             image from each discipline, fresh on every visit.
 //    tracks   optional array of { title, desc, link, linkLabel } —
 //             renders an expandable tracklist on the detail page,
 //             letting visitors click into individual songs/pieces.
