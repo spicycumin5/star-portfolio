@@ -2,6 +2,7 @@ import { Routes, Route, useLocation } from 'react-router-dom'
 import { useLayoutEffect } from 'react'
 import Nav from './components/Nav'
 import StarCanvas from './components/StarCanvas'
+import SkyAmbience from './components/SkyAmbience'
 import Home from './pages/Home'
 import WorkDetail from './pages/WorkDetail'
 import MonthDetail from './pages/MonthDetail'
@@ -21,6 +22,7 @@ export default function App() {
   return (
     <>
       <a href="#main" className="skip-link">Skip to content</a>
+      <SkyAmbience />
       <StarCanvas />
       <Nav />
       <ScrollToTop />

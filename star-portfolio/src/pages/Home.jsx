@@ -170,7 +170,7 @@ export default function Home() {
     <div className={styles.page} ref={pageRef}>
       {/* Hero */}
       <section className={styles.hero} ref={heroRef}>
-        <h1 className={styles.identityName}>✦ Kyumin Han ✦</h1>
+        <h1 className={styles.identityName}>Kyumin Han</h1>
 
         {/* Not a chart — a logbook page. What's charted below is the
             real sky; this is just the entry written the night it was
