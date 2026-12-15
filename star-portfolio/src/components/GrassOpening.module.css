@@ -1,0 +1,7 @@
+/* Above the nav (100) and skip link (200), below the star flare (1000). */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: #07060c;
+}

@@ -10,6 +10,13 @@
   padding: 1.25rem 3rem;
   background: linear-gradient(to bottom, rgba(17, 14, 28, 0.95), transparent);
   backdrop-filter: blur(2px);
+  transition: opacity 0.9s ease-out;
+}
+
+/* Out of sight until the hero arrives (see GrassOpening). */
+:global(html[data-opening='closed']) .nav {
+  opacity: 0;
+  transition: none;
 }
 
 .logo {

@@ -1,0 +1,111 @@
+/* Between the starfield and the page's own content (both z-index 0 and
+   1): stars pass behind the blades, text stays in front of them. */
+.field {
+  --skyline: rgba(112, 118, 168, 0.3);
+  --lift: rgba(74, 78, 116, 0.2);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100lvh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: fieldIn 0.8s ease-out both;
+}
+
+@keyframes fieldIn {
+  from { opacity: 0; }
+}
+
+.field[data-phase='dusk'] {
+  --skyline: rgba(212, 147, 106, 0.5);
+  --lift: rgba(212, 147, 106, 0.06);
+}
+
+.field[data-phase='predawn'] {
+  --skyline: rgba(133, 181, 214, 0.42);
+  --lift: rgba(110, 140, 190, 0.1);
+}
+
+.field[data-phase='day'] {
+  --skyline: rgba(177, 151, 216, 0.34);
+  --lift: rgba(120, 104, 168, 0.14);
+}
+
+/* ── Eye level ── */
+.scene {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  transform-origin: 50% 64%;
+}
+
+.skyline {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  height: 46%;
+  background: radial-gradient(ellipse 62% 100% at 50% 100%, var(--skyline), transparent);
+}
+
+.meadow {
+  position: absolute;
+}
+
+/* ── Lying down ── */
+
+/* A breath of skylight low down, so the blades have something to stand
+   against. */
+.lift {
+  position: absolute;
+  inset: auto 0 0;
+  height: 34%;
+  background: linear-gradient(to top, var(--lift), transparent);
+}
+
+.layer {
+  position: absolute;
+  bottom: 0;
+  transform-origin: 50% 100%;
+}
+
+.blades {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+
+/* A light wind: each layer leans on its own time. */
+.sway0 {
+  animation: sway 9s ease-in-out -2s infinite alternate;
+}
+
+.sway1 {
+  animation: sway 7s ease-in-out -5s infinite alternate;
+}
+
+/* The blades beside your head are too close to focus on. */
+.sway2 {
+  filter: blur(2.5px);
+  animation: sway 11s ease-in-out -7s infinite alternate;
+}
+
+@keyframes sway {
+  from { transform: skewX(-1.4deg); }
+  to { transform: skewX(1.4deg); }
+}
+
+/* Without motion the scroll doesn't drive the grass away, so it simply
+   scrolls off with the hero. */
+@media (prefers-reduced-motion: reduce) {
+  .field {
+    position: absolute;
+    animation: none;
+  }
+  .blades {
+    animation: none;
+  }
+}

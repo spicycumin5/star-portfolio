@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { DESCENT_EVENT, SKY_CAMERA_EVENT } from '../hooks/useStarfield'
+import { DESCENT_EVENT, SKY_CAMERA_EVENT, TILT_EVENT } from '../hooks/useStarfield'
 import { currentPhase } from '../utils/skyHour'
 import styles from './SkyAmbience.module.css'
 
@@ -123,9 +123,14 @@ export default function SkyAmbience() {
       // The horizon drops away as the visitor heads up into the sky.
       style.setProperty('--horizon', (1 - e.detail.p).toFixed(3))
     }
+    // The band starts overhead, out of view, and comes down into place as
+    // the visitor lies back (see GrassOpening).
+    const onTilt = (e) => style.setProperty('--tilt', e.detail.tilt.toFixed(4))
+    window.addEventListener(TILT_EVENT, onTilt)
     window.addEventListener(SKY_CAMERA_EVENT, onCamera)
     window.addEventListener(DESCENT_EVENT, onDescent)
     return () => {
+      window.removeEventListener(TILT_EVENT, onTilt)
       window.removeEventListener(SKY_CAMERA_EVENT, onCamera)
       window.removeEventListener(DESCENT_EVENT, onDescent)
     }

@@ -51,6 +51,15 @@
   animation: warpIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
 }
 
+/* While the visitor is still lying down, the hero waits for its cue
+   (see GrassOpening). */
+:global(html[data-opening='closed']) .identityName,
+:global(html[data-opening='closed']) .log,
+:global(html[data-opening='closed']) .eyepieceSlot > *,
+:global(html[data-opening='closed']) .divider {
+  animation-play-state: paused;
+}
+
 /* The eyepiece is anchored to the hero itself rather than the text on
    wide screens — it balances the log's left-anchored column. On narrow
    ones it drops into the flow, between the log and the scroll cue. */

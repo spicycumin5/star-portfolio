@@ -17,6 +17,15 @@ export const SKY_CAMERA_EVENT = 'starfield:camera'
 // detail: { p } — 0 at the top of the hero, 1 once the sky has arrived.
 export const DESCENT_EVENT = 'starfield:descent'
 
+// Dispatched on every frame of the opening (see GrassOpening), as the
+// visitor lies back in the grass: the whole sky sweeps down past them.
+// detail: { tilt, settle, roll } — tilt is 1 looking across the field and
+// 0 looking straight up; settle and roll only concern the grass.
+export const TILT_EVENT = 'starfield:tilt'
+
+// How far the view travels over a full tilt, in screen heights.
+export const TILT_TRAVEL = 1.4
+
 // How much nearer the field gets over a full descent.
 const DESCENT_ZOOM = 0.14
 
@@ -56,6 +65,8 @@ export function useStarfield(canvasRef, pathname, calm = false) {
     let currentCam = { x: 0, y: 0 }
     let targetDescent = 0
     let currentDescent = 0
+    let tilt = 0
+    let prevTilt = 0
     // Logical (CSS px) size. The canvas's backing store is scaled by the
     // device pixel ratio so stars stay crisp on high-DPI screens, capped
     // at 2x since finer than that is invisible and costs fill rate.
@@ -124,6 +135,15 @@ export function useStarfield(canvasRef, pathname, calm = false) {
     function onDive(e) {
       diveCenter = { x: e.detail.x, y: e.detail.y }
       diveUntil = performance.now() + e.detail.duration
+    }
+
+    function onTilt(e) {
+      const ended = tilt !== 0 && e.detail.tilt === 0
+      tilt = e.detail.tilt
+      // Lying down is a quiet arrival: no warp burst.
+      warpRef.current = 0
+      // A shooting star soon after, while they're looking up.
+      if (ended) nextShootAt = performance.now() + 1400
     }
 
     function onCamera(e) {
@@ -203,6 +223,12 @@ export function useStarfield(canvasRef, pathname, calm = false) {
       currentCam.x += (targetCam.x - currentCam.x) * 0.07
       currentCam.y += (targetCam.y - currentCam.y) * 0.07
       currentDescent += (targetDescent - currentDescent) * 0.08
+      // Turning your head moves every star alike, near or far.
+      const tiltShift = tilt * TILT_TRAVEL * H
+      const tiltSweep = (prevTilt - tilt) * TILT_TRAVEL * H
+      prevTilt = tilt
+      // In fast motion a star smears into a soft line, with no bright head.
+      const smear = Math.min(Math.abs(tiltSweep) / 24, 1)
       const descentScale = 1 + currentDescent * DESCENT_ZOOM
 
       const PARALLAX_STRENGTH = 0.12
@@ -234,7 +260,7 @@ export function useStarfield(canvasRef, pathname, calm = false) {
         const alpha = 0.55 + twinkle * 0.35
         const offset = currentScroll * s.depth * PARALLAX_STRENGTH
         const follow = BG_FOLLOW * (0.4 + s.depth * 0.6)
-        let y = ((s.y - offset - currentCam.y * follow) % H + H) % H
+        let y = ((s.y - offset - currentCam.y * follow - tiltShift) % H + H) % H
         let x = ((s.x - currentCam.x * follow) % W + W) % W
 
         // Warp: the star really travels outward from the warp center,
@@ -282,7 +308,7 @@ export function useStarfield(canvasRef, pathname, calm = false) {
           if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue
         }
         if (s.fadeIn < 1) s.fadeIn = Math.min(1, s.fadeIn + 0.04)
-        const a = alpha * s.fadeIn
+        const a = alpha * s.fadeIn * (1 - smear * 0.6)
         const color = s.gold ? '212,147,106' : '237,229,208'
 
         if (travel > 0.15) {
@@ -304,6 +330,16 @@ export function useStarfield(canvasRef, pathname, calm = false) {
         ctx.arc(x, y, s.r, 0, Math.PI * 2)
         ctx.fillStyle = s.gold ? `rgba(212,147,106,${a * 0.9})` : `rgba(237,229,208,${a})`
         ctx.fill()
+
+        // Motion blur while the visitor leans back.
+        if (Math.abs(tiltSweep) > 3) {
+          ctx.strokeStyle = `rgba(${color},${a * 0.7})`
+          ctx.lineWidth = s.r * 1.5
+          ctx.beginPath()
+          ctx.moveTo(x, y)
+          ctx.lineTo(x, y - Math.max(Math.min(tiltSweep * 0.5, 22), -22))
+          ctx.stroke()
+        }
 
         // Scroll-based vertical trails
         if (trailBoost > 1) {
@@ -334,6 +370,7 @@ export function useStarfield(canvasRef, pathname, calm = false) {
 
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener(DIVE_EVENT, onDive)
+    window.addEventListener(TILT_EVENT, onTilt)
     window.addEventListener(SKY_CAMERA_EVENT, onCamera)
     window.addEventListener(DESCENT_EVENT, onDescent)
     nextShootAt = performance.now() + Math.random() * 6000 + 4000
@@ -344,6 +381,7 @@ export function useStarfield(canvasRef, pathname, calm = false) {
       window.removeEventListener('resize', resize)
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener(DIVE_EVENT, onDive)
+      window.removeEventListener(TILT_EVENT, onTilt)
       window.removeEventListener(SKY_CAMERA_EVENT, onCamera)
       window.removeEventListener(DESCENT_EVENT, onDescent)
     }

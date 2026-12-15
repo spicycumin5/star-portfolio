@@ -10,12 +10,13 @@
 }
 
 /* Oversized on every side, so it can shift and drift without showing
-   an edge. */
+   an edge; the lower one fades, for when it starts raised overhead. */
 .haze {
+  mask-image: linear-gradient(to top, transparent, #000 22%);
   position: absolute;
   inset: -15%;
-  opacity: var(--haze-opacity);
-  transform: translate(var(--haze-x, 0px), var(--haze-y, 0px)) scale(var(--haze-zoom, 1));
+  opacity: calc(var(--haze-opacity) * (1 - var(--tilt, 0) * 0.85));
+  transform: translate(var(--haze-x, 0px), calc(var(--haze-y, 0px) - var(--tilt, 0) * 35vh)) scale(var(--haze-zoom, 1));
 }
 
 .band {
@@ -36,7 +37,7 @@
   position: absolute;
   inset: auto -10% 0;
   height: 60%;
-  opacity: var(--horizon, 1);
+  opacity: calc(var(--horizon, 1) * (1 - var(--tilt, 0)));
   background:
     radial-gradient(ellipse 60% 55% at 50% 100%, var(--glow), transparent),
     radial-gradient(ellipse 75% 100% at 50% 100%, var(--glow-far), transparent);

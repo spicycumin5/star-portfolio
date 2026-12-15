@@ -3,6 +3,8 @@ import { useLayoutEffect } from 'react'
 import Nav from './components/Nav'
 import StarCanvas from './components/StarCanvas'
 import SkyAmbience from './components/SkyAmbience'
+import GrassField from './components/GrassField'
+import GrassOpening from './components/GrassOpening'
 import Home from './pages/Home'
 import WorkDetail from './pages/WorkDetail'
 import MonthDetail from './pages/MonthDetail'
@@ -24,6 +26,9 @@ export default function App() {
       <a href="#main" className="skip-link">Skip to content</a>
       <SkyAmbience />
       <StarCanvas />
+      <GrassField />
+      {/* After the layers it moves, so they're listening when it starts. */}
+      <GrassOpening />
       <Nav />
       <ScrollToTop />
       <main id="main" tabIndex={-1} style={{ outline: 'none' }}>
