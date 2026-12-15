@@ -278,6 +278,21 @@
   transform-origin: 50% 35%;
 }
 
+/* While it's moving, the sky is one flat picture being scaled: drawn
+   once, not again at every size, with the twinkling held until it
+   lands. */
+.page[data-descent]:not([data-descended]) .skyStage {
+  will-change: transform, opacity;
+}
+
+.page[data-descent]:not([data-descended]) .skyStage * {
+  animation-play-state: paused;
+}
+
+.page[data-descent]:not([data-descended]) .hero {
+  will-change: transform, opacity;
+}
+
 .page[data-descent] .skyStage {
   opacity: calc(0.3 + var(--descent, 0) * 0.7);
   transform: scale(calc(1.12 - var(--descent, 0) * 0.12));

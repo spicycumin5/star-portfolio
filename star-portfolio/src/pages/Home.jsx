@@ -31,7 +31,10 @@ const pad = (n) => String(n).padStart(2, '0')
 // as a HUD (see .hud) and the filter doubles as "fly to this constellation".
 function Toolbar({ view, setView, activeFilter, setActiveFilter, hud }) {
   return (
-    <section className={`${styles.toolbar} ${hud ? styles.hud : ''}`}>
+    <section
+      className={`${styles.toolbar} ${hud ? styles.hud : ''}`}
+      data-descent-part={hud ? '' : undefined}
+    >
       <div className={styles.toolbarMain}>
         <p className={styles.filterLabel}>Choose a constellation</p>
         <div className={styles.filterBar}>
@@ -144,7 +147,7 @@ export default function Home() {
   const skyRef = useRef(null)
   const pageRef = useRef(null)
   const heroRef = useRef(null)
-  useDescent(pageRef, heroRef)
+  useDescent(pageRef, heroRef, view)
   useEffect(() => {
     const { toSky, toWork } = location.state || {}
     if (!toSky && toWork == null) return undefined
@@ -222,7 +225,7 @@ export default function Home() {
           <Toolbar {...toolbarProps} hud />
           {/* Scales and brightens into place as the hero is scrolled
               away (see useDescent). */}
-          <div className={styles.skyStage}>
+          <div className={styles.skyStage} data-descent-part>
             <ConstellationView works={WORKS} activeFilter={activeFilter} />
           </div>
         </section>
