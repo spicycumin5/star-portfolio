@@ -42,24 +42,11 @@
 }
 
 /* ── Depth ──
-   Each star (and label) sits in a wrapper offset by its own --depth share
-   of its distance from the camera, so nearer stars outrun the sheet as it
-   pans and farther ones lag. At the camera's center every star is exactly
-   where the layout put it. --cam-x/--cam-y are set on the svg from JS. */
-.depth {
-  transform: translate(
-    calc((var(--sx, 0) - var(--cam-x, 0)) * var(--depth, 0) * 1px),
-    calc((var(--sy, 0) - var(--cam-y, 0)) * var(--depth, 0) * 1px)
-  );
-}
-
-/* Deep field layers follow the camera by --follow of its travel, so they
-   slide across the screen slower than the chart: dust far behind it. */
+   Each star and label sits in a group offset by its own share of its
+   distance from the camera, so nearer stars outrun the sheet as it pans
+   and farther ones lag. The deep field layers follow the camera, so they
+   slide slower than the chart. Both offsets are written from JS. */
 .field {
-  transform: translate(
-    calc((var(--cam-x, 0) - var(--cam0-x, 0)) * var(--follow, 0) * 1px),
-    calc((var(--cam-y, 0) - var(--cam0-y, 0)) * var(--follow, 0) * 1px)
-  );
   pointer-events: none;
 }
 

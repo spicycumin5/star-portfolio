@@ -1,3 +1,11 @@
+/* Scroll progress through the home hero (see useDescent). Not inherited,
+   so changing it doesn't restyle the whole subtree. */
+@property --descent {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 *, *::before, *::after {
   margin: 0;
   padding: 0;

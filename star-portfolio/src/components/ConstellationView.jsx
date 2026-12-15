@@ -118,6 +118,11 @@ export default function ConstellationView({ works, activeFilter }) {
   const svgRef = useRef(null)
   const vignetteRef = useRef(null)
   const lineRefs = useRef([])
+  const fieldRefs = useRef([])
+  const labelRefs = useRef([])
+  const starRefs = useRef([])
+  // The camera window last written to the svg (see onFrame).
+  const drawnRef = useRef(null)
   const markerRefs = useRef([])
   const chevronRefs = useRef([])
   const zoomInRef = useRef(null)
@@ -177,7 +182,7 @@ export default function ConstellationView({ works, activeFilter }) {
   // ── Camera ──
   // Every frame the camera moves, write the new window onto the world:
   // the svg's viewBox (the layout stays in literal world coordinates),
-  // the --cam-x/--cam-y variables the parallax CSS reads, each line's
+  // each parallax group's offset, each line's
   // endpoints (SVG lines have no CSS-settable geometry), the edge markers
   // pointing at whatever's off-screen, and a nudge to the background
   // starfield so it drifts along as the deepest layer.
@@ -188,9 +193,40 @@ export default function ConstellationView({ works, activeFilter }) {
       if (!svg || !container) return
       const { vw, vh, scale, cw, ch, docked, dockProgress } = view
 
+      container.classList.toggle(styles.docked, docked)
+      if (vignetteRef.current) vignetteRef.current.style.opacity = dockProgress
+
+      // Scrolling the page also lands here, with the camera standing
+      // still: leave the svg alone then, or it repaints for nothing.
+      const drawn = drawnRef.current
+      if (
+        drawn &&
+        drawn.stars === stars &&
+        drawn.x === cam.x &&
+        drawn.y === cam.y &&
+        drawn.vw === vw &&
+        drawn.cw === cw &&
+        drawn.ch === ch
+      ) {
+        return
+      }
+      drawnRef.current = { stars, x: cam.x, y: cam.y, vw, cw, ch }
+
       svg.setAttribute('viewBox', `${cam.x - vw / 2} ${cam.y - vh / 2} ${vw} ${vh}`)
-      svg.style.setProperty('--cam-x', cam.x)
-      svg.style.setProperty('--cam-y', cam.y)
+
+      // Parallax, written straight to each group. (Not through CSS
+      // variables on the svg: every element inside would inherit them and
+      // be restyled on every frame.)
+      const shift = (el, dx, dy) => el?.setAttribute('transform', `translate(${dx} ${dy})`)
+      field.forEach(({ follow }, i) =>
+        shift(fieldRefs.current[i], (cam.x - HOME_CAMERA.x) * follow, (cam.y - HOME_CAMERA.y) * follow)
+      )
+      const applyDepth = (items, refs) =>
+        items.forEach(({ x, y, depth }, i) => {
+          if (depth) shift(refs.current[i], (x - cam.x) * depth, (y - cam.y) * depth)
+        })
+      applyDepth(labels, labelRefs)
+      applyDepth(stars, starRefs)
 
       for (let i = 0; i < lines.length; i++) {
         const el = lineRefs.current[i]
@@ -245,16 +281,13 @@ export default function ConstellationView({ works, activeFilter }) {
       if (zoomInRef.current) zoomInRef.current.disabled = cam.zoom >= ZOOM_RANGE[1] - 1e-3
       if (zoomOutRef.current) zoomOutRef.current.disabled = cam.zoom <= ZOOM_RANGE[0] + 1e-3
 
-      container.classList.toggle(styles.docked, docked)
-      if (vignetteRef.current) vignetteRef.current.style.opacity = dockProgress
-
       window.dispatchEvent(
         new CustomEvent(SKY_CAMERA_EVENT, {
           detail: { x: (cam.x - HOME_CAMERA.x) * scale, y: (cam.y - HOME_CAMERA.y) * scale },
         })
       )
     },
-    [lines, labels, placeLog]
+    [field, stars, lines, labels, placeLog]
   )
 
   const camera = useSkyCamera({
@@ -491,14 +524,12 @@ export default function ConstellationView({ works, activeFilter }) {
         preserveAspectRatio="none"
         className={`${styles.svg} ${revealClass} ${diveOrigin ? styles.diving : ''}`}
         style={{
-          '--cam0-x': HOME_CAMERA.x,
-          '--cam0-y': HOME_CAMERA.y,
           ...(diveOrigin ? { transformOrigin: `${diveOrigin.x}px ${diveOrigin.y}px` } : null),
         }}
       >
         {/* Deep field: decorative dust at two distances behind the chart. */}
-        {field.map((layer) => (
-          <g key={layer.follow} className={styles.field} style={{ '--follow': layer.follow }}>
+        {field.map((layer, i) => (
+          <g key={layer.follow} ref={(el) => (fieldRefs.current[i] = el)} className={styles.field}>
             {layer.paths.map((p) => (
               <path
                 key={p.width}
@@ -537,12 +568,8 @@ export default function ConstellationView({ works, activeFilter }) {
           ))}
         </g>
 
-        {labels.map((label) => (
-          <g
-            key={label.category}
-            className={styles.depth}
-            style={{ '--sx': label.x, '--sy': label.y, '--depth': label.depth }}
-          >
+        {labels.map((label, i) => (
+          <g key={label.category} ref={(el) => (labelRefs.current[i] = el)}>
             <text
               x={label.x}
               y={label.y}
@@ -588,14 +615,10 @@ export default function ConstellationView({ works, activeFilter }) {
           />
         ))}
 
-        {stars.map((star) => {
-          const { work, x, y, size, accent, twinkleDur, twinkleDelay, revealDelay, depth, kind } = star
+        {stars.map((star, i) => {
+          const { work, x, y, size, accent, twinkleDur, twinkleDelay, revealDelay, kind } = star
           return (
-            <g
-              key={work.id}
-              className={styles.depth}
-              style={{ '--sx': x, '--sy': y, '--depth': depth }}
-            >
+            <g key={work.id} ref={(el) => (starRefs.current[i] = el)}>
               <g
                 className={`${styles.starGroup} ${kind === 'outlier' ? styles.outlier : ''} ${
                   isDimmed(work.category) ? styles.dimmed : ''

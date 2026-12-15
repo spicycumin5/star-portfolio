@@ -309,10 +309,9 @@ export function useStarfield(canvasRef, pathname, calm = false) {
         if (trailBoost > 1) {
           const trailLen = trailBoost * (0.3 + s.depth)
           const dir = scrollVelocity > 0 ? 1 : -1
-          const grad = ctx.createLinearGradient(x, y, x, y - dir * trailLen)
-          grad.addColorStop(0, `rgba(${color},${a * 0.5})`)
-          grad.addColorStop(1, `rgba(${color},0)`)
-          ctx.strokeStyle = grad
+          // A flat stroke: at a few px long a gradient looks the same, and
+          // building one per star per frame made scrolling stutter.
+          ctx.strokeStyle = `rgba(${color},${a * 0.28})`
           ctx.lineWidth = s.r
           ctx.beginPath()
           ctx.moveTo(x, y)
