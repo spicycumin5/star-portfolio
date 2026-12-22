@@ -190,6 +190,13 @@
   animation-delay: var(--twinkle-delay, 0s);
 }
 
+/* Held while Home's descent scales the sky into place (see useDescent), so
+   the moving layer isn't redrawn for every twinkle. Only the twinkle: the
+   reveal plays during the descent. */
+:global([data-descent]:not([data-descended])) .star {
+  animation-play-state: paused;
+}
+
 .starAccent {
   fill: color-mix(in srgb, var(--cat-color, var(--gold)) 70%, #fff);
 }

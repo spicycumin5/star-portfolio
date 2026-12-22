@@ -270,14 +270,11 @@
 }
 
 /* While it's moving, the sky is one flat picture being scaled: drawn
-   once, not again at every size, with the twinkling held until it
-   lands. */
+   once, not again at every size. (The twinkling is held until it lands —
+   see .star in ConstellationView.module.css. Not every animation in here:
+   the first-view reveal has to play during the descent.) */
 .page[data-descent]:not([data-descended]) .skyStage {
   will-change: transform, opacity;
-}
-
-.page[data-descent]:not([data-descended]) .skyStage * {
-  animation-play-state: paused;
 }
 
 .page[data-descent]:not([data-descended]) .hero {
