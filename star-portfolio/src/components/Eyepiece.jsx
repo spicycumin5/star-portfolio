@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CONSTELLATIONS } from '../data/constellations'
+import Coordinates from './Coordinates'
 import { useSlew } from '../hooks/useSlew'
 import { skyChart } from '../utils/sky'
 import Scope, { colorForCategory } from './Scope'
@@ -207,6 +208,7 @@ export default function Eyepiece({ works }) {
             entry && <> · mag {entry.magnitude}</>
           )}
         </span>
+        <Coordinates slew={slew} className={styles.coords} />
         {targets.length > 1 && (
           <span className={styles.controls}>
             <button type="button" className={styles.stepBtn} onClick={() => step(-1)} aria-label="Previous work">

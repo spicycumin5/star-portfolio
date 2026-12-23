@@ -3,15 +3,77 @@
    same language as the finder chart on work pages: everything inside the
    svg is in sky units; strokes are screen px. */
 
-.svg {
+.scope {
+  position: relative;
   display: block;
+  aspect-ratio: 1;
+  /* So the blur below is a share of the lens, whatever its size. */
+  container-type: inline-size;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
+  height: 100%;
   overflow: visible;
 }
 
-.field {
-  fill: rgba(17, 14, 28, 0.78);
+/* The round field inside the rim (2 of the 64 units either side). */
+.view {
+  position: absolute;
+  inset: 3.1%;
+  border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+  clip-path: circle(50%);
+  background: rgba(11, 9, 19, 0.9);
+}
+
+/* ── Finding focus ──
+   The image arrives soft and a touch large, runs just past sharp, and
+   settles. Only now and then: useSlew decides when, and how soft (--blur).
+   Otherwise it simply fades in. */
+.focus,
+.parting {
+  position: absolute;
+  inset: 0;
+}
+
+.exposed .refocus {
+  animation: findFocus 0.75s linear;
+}
+
+@keyframes findFocus {
+  0% {
+    filter: blur(calc(var(--blur) * 1cqw));
+    transform: scale(1.09);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  55% {
+    filter: blur(0);
+    transform: scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  75% {
+    filter: blur(calc(var(--blur) * 0.22cqw));
+    transform: scale(1.012);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    filter: blur(0);
+    transform: scale(1);
+  }
+}
+
+.parting {
+  animation: part 0.2s ease-in forwards;
+}
+
+@keyframes part {
+  to {
+    opacity: 0;
+  }
 }
 
 .grid {
@@ -68,8 +130,17 @@
   fill: color-mix(in srgb, var(--line-color, var(--gold)) 85%, transparent);
 }
 
-/* The work's cover, exposed into the eyepiece once the scope settles. */
+/* The work's cover, exposed into the eyepiece once the scope settles.
+   Left as a faint print under the chart unless the view is .clear. */
 .plate {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(100% * var(--zoom, 1));
+  height: calc(100% * var(--zoom, 1));
+  max-width: none;
+  transform: translate(-50%, -50%);
+  object-fit: cover;
   opacity: 0;
   filter: saturate(0.8);
   transition: opacity 0.65s ease;
@@ -78,7 +149,12 @@
 
 .plateVisible {
   opacity: 0.72;
-  transition-duration: 1.1s;
+  transition-duration: 0.5s;
+}
+
+.scope:not(.clear) .view {
+  -webkit-mask-image: radial-gradient(closest-side, #000 60%, transparent);
+  mask-image: radial-gradient(closest-side, #000 60%, transparent);
 }
 
 /* Month dial for year collections. */
@@ -133,6 +209,7 @@
   100% { transform: scale(2.6); opacity: 0; }
 }
 
+/* ── The edge ── */
 .rim {
   fill: none;
   stroke: var(--gold-dim);
@@ -142,16 +219,8 @@
 
 .tick {
   stroke: var(--gold-dim);
-  stroke-width: 0.6;
+  stroke-width: 0.75;
   vector-effect: non-scaling-stroke;
-}
-
-.compass {
-  font-family: var(--ff-mono);
-  font-size: 2.8px;
-  text-anchor: middle;
-  dominant-baseline: middle;
-  fill: var(--muted);
 }
 
 /* ── Clear view ──
@@ -160,15 +229,15 @@
   transition: opacity 0.4s;
 }
 
-.clear .chart,
-.clear .grid,
-.clear .crosshair {
+.clear.exposed .chart,
+.clear.exposed .grid,
+.clear.exposed .crosshair {
   opacity: 0;
 }
 
 .clear .plate {
   filter: none;
-  transition-duration: 0.35s;
+  transition-duration: 0.2s;
 }
 
 .clear .plateVisible {

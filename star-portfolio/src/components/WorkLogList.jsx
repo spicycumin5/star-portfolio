@@ -1,12 +1,10 @@
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import LogTelescope from './LogTelescope'
-import QuickLook from './QuickLook'
 import { byYearThenId } from './skyLayout'
 import { WORKS } from '../data/works'
 import { constellationName, skyChart } from '../utils/sky'
 import { platesOf } from '../utils/plates'
-import { useQuickLook } from '../hooks/useQuickLook'
 import { useReadingEntry } from '../hooks/useReadingEntry'
 import styles from './WorkLogList.module.css'
 
@@ -45,25 +43,12 @@ export default function WorkLogList({ works }) {
   const reading = useReadingEntry(logRef, items)
   const active = items.find((w) => w.id === reading.id) ?? items[0]
 
-  // The quick look runs through the log in order, month by month within
-  // the yearly art, and leaves the log at the last piece it showed.
-  const plates = items.flatMap(platesOf)
-  const quickLook = useQuickLook(plates, (plate, closed) => {
-    reading.goTo(plate.work.id, { focus: closed })
-  })
-
   if (!active) return null
 
   return (
     <div className={styles.log} ref={logRef}>
       <aside className={styles.scopeCol} aria-label="Telescope">
-        <LogTelescope
-          works={WORKS}
-          work={active}
-          plates={platesOf(active)}
-          still={Boolean(quickLook.plate)}
-          linkTo={quickLook.linkTo}
-        />
+        <LogTelescope works={WORKS} work={active} plates={platesOf(active)} />
       </aside>
 
       <div className={styles.sections}>
@@ -148,17 +133,6 @@ export default function WorkLogList({ works }) {
           )
         })}
       </div>
-
-      {quickLook.plate && (
-        <QuickLook
-          plate={quickLook.plate}
-          index={quickLook.index}
-          count={plates.length}
-          neighbors={[1, -1].map((d) => plates[(quickLook.index + d + plates.length) % plates.length])}
-          onStep={quickLook.step}
-          onClose={quickLook.close}
-        />
-      )}
     </div>
   )
 }

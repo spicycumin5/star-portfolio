@@ -26,7 +26,7 @@ const pad = (n) => String(n).padStart(2, '0')
 
 // The world maps onto a whole sky: x runs once round in right ascension,
 // y from the north celestial pole down to the south.
-function coordinates(x, y, world) {
+export function coordinates(x, y, world) {
   const raHours = (((x / world.w) * 24) % 24 + 24) % 24
   const raH = Math.floor(raHours)
   const raM = Math.floor((raHours - raH) * 60)

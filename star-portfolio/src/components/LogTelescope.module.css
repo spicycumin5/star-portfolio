@@ -15,14 +15,6 @@
   border-radius: 50%;
 }
 
-.lens svg {
-  transition: filter 0.4s;
-}
-
-.lens:hover svg {
-  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--cat-color) 30%, transparent));
-}
-
 /* ── Pieces with no picture ──
    Their line, written over the star. */
 .line {
@@ -39,6 +31,17 @@
 .lineVisible {
   opacity: 1;
   transition: opacity 0.35s;
+}
+
+.lineRefocus {
+  animation: lineFocus 0.6s cubic-bezier(0.3, 0, 0.3, 1);
+}
+
+@keyframes lineFocus {
+  from {
+    filter: blur(5px);
+    transform: scale(1.06);
+  }
 }
 
 .line > span {
@@ -91,6 +94,11 @@
   font-family: var(--ff-mono);
   font-size: 0.7rem;
   color: var(--muted);
+}
+
+/* Fixed width: the figures count as the scope swings. */
+.coords {
+  white-space: pre;
 }
 
 .actions {
@@ -157,6 +165,11 @@
   }
 
   .readout {
+    justify-content: flex-start;
+    font-size: 0.65rem;
+  }
+
+  .mag {
     display: none;
   }
 

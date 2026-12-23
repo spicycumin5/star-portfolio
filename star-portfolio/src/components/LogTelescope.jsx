@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Scope, { colorForCategory } from './Scope'
+import Coordinates from './Coordinates'
 import { useSlew } from '../hooks/useSlew'
 import { goToSky, skyChart } from '../utils/sky'
 import styles from './LogTelescope.module.css'
@@ -16,9 +17,9 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 /**
  * The telescope beside the log. It points at whichever entry is being
  * read, and the work itself comes up in the lens; pieces with no picture
- * show their line instead. Looking closer (`linkTo`) opens the quick look.
+ * show their line instead. Looking closer goes to the piece's own page.
  */
-export default function LogTelescope({ works, work, plates, still, linkTo }) {
+export default function LogTelescope({ works, work, plates }) {
   const navigate = useNavigate()
   const reduceMotion = useMemo(prefersReducedMotion, [])
   const { layout, catalog } = skyChart(works)
@@ -28,35 +29,38 @@ export default function LogTelescope({ works, work, plates, still, linkTo }) {
   const slew = useSlew(star, slewMs, reduceMotion)
   const [month, setMonth] = useState({ work, index: 0 })
   const [hovering, setHovering] = useState(false)
-  const [loaded, setLoaded] = useState(null)
+  const [loaded, setLoaded] = useState(() => new Set())
 
   // Belongs to one work: a new one starts from its first plate.
   const plateIndex = month.work === work ? month.index % plates.length : 0
   const plate = plates[plateIndex]
-  const ready = Boolean(plate.image) && loaded === plate.image
+  const ready = Boolean(plate.image) && loaded.has(plate.image)
   const exposed = slew.settled && ready
 
   // Fetched only once the scope comes to rest, so running down the log
-  // doesn't load every image it passes.
+  // doesn't load every image it passes. For a year, the next month too: it
+  // has to be in before the plates turn, or the view would drop out.
+  const next = plates[(plateIndex + 1) % plates.length]
   useEffect(() => {
-    if (!slew.settled || !plate.image) return undefined
-    const img = new Image()
-    img.onload = () => setLoaded(plate.image)
-    img.src = plate.image
-    return () => {
-      img.onload = null
-    }
-  }, [slew.settled, plate.image])
+    if (!slew.settled) return undefined
+    const images = [plate.image, next.image].filter(Boolean).map((src) => {
+      const img = new Image()
+      img.onload = () => setLoaded((s) => (s.has(src) ? s : new Set(s).add(src)))
+      img.src = src
+      return img
+    })
+    return () => images.forEach((img) => (img.onload = null))
+  }, [slew.settled, plate.image, next.image])
 
-  const paused = still || hovering || reduceMotion
+  const paused = hovering || reduceMotion
+  const nextReady = loaded.has(next.image)
   useEffect(() => {
-    if (!exposed || paused || plates.length < 2) return undefined
+    if (!exposed || !nextReady || paused || plates.length < 2) return undefined
     const id = setTimeout(() => setMonth({ work, index: plateIndex + 1 }), MONTH_MS)
     return () => clearTimeout(id)
-  }, [exposed, paused, plates.length, plateIndex, work])
+  }, [exposed, nextReady, paused, plates.length, plateIndex, work])
 
   const months = plates[0].month ? work.months.map((m) => Boolean(m.image)) : null
-  const link = linkTo(plate)
 
   return (
     <figure
@@ -67,7 +71,7 @@ export default function LogTelescope({ works, work, plates, still, linkTo }) {
     >
       {/* The whole lens is a pointer target; "Look closer" below is the
           keyboard stop. */}
-      <Link {...link} className={styles.lens} tabIndex={-1} aria-hidden="true">
+      <Link to={plate.href} className={styles.lens} tabIndex={-1} aria-hidden="true">
         <Scope
           layout={layout}
           slew={slew}
@@ -79,7 +83,9 @@ export default function LogTelescope({ works, work, plates, still, linkTo }) {
           clear
         />
         {!plate.image && work.desc && (
-          <span className={`${styles.line} ${slew.settled ? styles.lineVisible : ''}`}>
+          <span className={`${styles.line} ${slew.settled ? styles.lineVisible : ''} ${
+              slew.settled && slew.blur ? styles.lineRefocus : ''
+            }`}>
             <span>{work.desc}</span>
           </span>
         )}
@@ -90,18 +96,12 @@ export default function LogTelescope({ works, work, plates, still, linkTo }) {
         <span className={styles.title}>{plate.title}</span>
         {entry && (
           <span className={styles.readout}>
-            <span>
-              {entry.ra.h}h {entry.ra.m}m
-            </span>
-            <span>
-              {entry.dec.sign}
-              {entry.dec.d}° {entry.dec.m}′
-            </span>
-            <span>mag {entry.magnitude}</span>
+            <Coordinates slew={slew} className={styles.coords} />
+            <span className={styles.mag}>mag {entry.magnitude}</span>
           </span>
         )}
         <span className={styles.actions}>
-          <Link {...link} className={styles.action}>
+          <Link to={plate.href} className={styles.action}>
             Look closer
           </Link>
           {star && (
