@@ -24,6 +24,24 @@ const DESCENT_ZOOM = 0.14
 // per star by depth so nearer pinpoints slide a touch more than far ones.
 const BG_FOLLOW = 0.12
 
+// Canvases showing a copy of the field's top left corner, kept in step with
+// it frame by frame (see SkyWindow).
+const mirrors = new Set()
+let field = null
+
+function copyTo(canvas) {
+  const ctx = canvas.getContext('2d')
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  if (field) ctx.drawImage(field, 0, 0)
+}
+
+/** Copies the starfield into `canvas` until the returned function is called. */
+export function mirrorStarfield(canvas) {
+  mirrors.add(canvas)
+  copyTo(canvas)
+  return () => mirrors.delete(canvas)
+}
+
 export function useStarfield(canvasRef, pathname, calm = false) {
   const warpRef = useRef(8)
   // Until this time, the parallax snaps to the scroll position instead of
@@ -40,6 +58,7 @@ export function useStarfield(canvasRef, pathname, calm = false) {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
+    field = canvas
     const ctx = canvas.getContext('2d')
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let animId
@@ -98,6 +117,7 @@ export function useStarfield(canvasRef, pathname, calm = false) {
         ctx.fillStyle = s.gold ? 'rgba(212,147,106,0.75)' : 'rgba(237,229,208,0.8)'
         ctx.fill()
       }
+      mirrors.forEach(copyTo)
     }
 
     function buildStars() {
@@ -321,6 +341,7 @@ export function useStarfield(canvasRef, pathname, calm = false) {
       }
 
       drawShootingStars(W, H, t)
+      mirrors.forEach(copyTo)
       animId = requestAnimationFrame(draw)
     }
 

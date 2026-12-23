@@ -1,0 +1,25 @@
+.window {
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--midnight);
+  visibility: hidden;
+}
+
+.window[data-pinned] {
+  visibility: visible;
+}
+
+/* Sized to the screen like the original, not to the window onto it. */
+.window .ambience {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}

@@ -57,12 +57,20 @@ const smoothstep = (a, b, v) => {
   return t * t * (3 - 2 * t)
 }
 
+// Slow enough to paint that a second copy reuses the first.
+let painted = null
+
 /** The Milky Way: a mottled diagonal band, split by darker dust lanes. */
 function paintBand(canvas) {
+  if (painted === canvas) return
   canvas.width = TEX_W
   canvas.height = TEX_H
   const ctx = canvas.getContext('2d')
   if (!ctx) return
+  if (painted) {
+    ctx.drawImage(painted, 0, 0)
+    return
+  }
   const img = ctx.createImageData(TEX_W, TEX_H)
   const angle = -0.5
   const cos = Math.cos(angle)
@@ -95,13 +103,18 @@ function paintBand(canvas) {
     }
   }
   ctx.putImageData(img, 0, 0)
+  painted = canvas
 }
+
+// Every copy drifts on the same clock, so they always line up.
+const syncDrift = (e) => e.currentTarget.getAnimations?.().forEach((a) => (a.startTime = 0))
 
 /**
  * The deepest layer of the sky, behind the starfield on every page: a
  * faint Milky Way, and a glow on the horizon for the visitor's hour.
+ * `className` can place a second copy elsewhere (see SkyWindow).
  */
-export default function SkyAmbience() {
+export default function SkyAmbience({ className = '' }) {
   const rootRef = useRef(null)
   const canvasRef = useRef(null)
   const phase = currentPhase()
@@ -132,9 +145,9 @@ export default function SkyAmbience() {
   }, [])
 
   return (
-    <div ref={rootRef} className={styles.ambience} data-phase={phase} aria-hidden="true">
+    <div ref={rootRef} className={`${styles.ambience} ${className}`} data-phase={phase} aria-hidden="true">
       <div className={styles.haze}>
-        <canvas ref={canvasRef} className={styles.band} />
+        <canvas ref={canvasRef} className={styles.band} onAnimationStart={syncDrift} />
       </div>
       <div className={styles.horizon} />
     </div>

@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import LogTelescope from './LogTelescope'
+import SkyWindow from './SkyWindow'
 import { byYearThenId } from './skyLayout'
 import { WORKS } from '../data/works'
 import { constellationName, skyChart } from '../utils/sky'
@@ -50,6 +51,7 @@ export default function WorkLogList({ works }) {
   return (
     <div className={styles.log} ref={logRef}>
       <aside className={styles.scopeCol} aria-label="Telescope">
+        <SkyWindow className={styles.backdrop} />
         <LogTelescope
           works={WORKS}
           work={observed}

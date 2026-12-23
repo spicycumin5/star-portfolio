@@ -12,6 +12,10 @@
   top: 5.5rem;
 }
 
+.backdrop {
+  display: none;
+}
+
 .section {
   margin-bottom: 4rem;
   animation: cardFade 0.6s ease both;
@@ -188,7 +192,8 @@
 }
 
 /* Phones: the telescope is pinned across the top, under the nav, and the
-   log scrolls beneath it. Full bleed and opaque, so rows vanish behind. */
+   log scrolls beneath it. Full bleed, with the sky itself for a backdrop,
+   so rows dissolve into the night rather than slide under a panel. */
 @media (max-width: 700px) {
   .log {
     display: block;
@@ -199,8 +204,17 @@
     z-index: 10;
     margin: -1.5rem calc(var(--side-inset) * -1) 1.5rem;
     padding: 4rem var(--side-inset) 0.6rem;
-    background: var(--midnight);
-    border-bottom: 1px solid var(--rim);
+  }
+
+  /* Reaches a little past the telescope, for the rows to fade out over. */
+  .backdrop {
+    --fade: 2.25rem;
+    display: block;
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 calc(var(--fade) * -1);
+    -webkit-mask-image: linear-gradient(to top, transparent, #000 var(--fade));
+    mask-image: linear-gradient(to top, transparent, #000 var(--fade));
   }
 
   .section {
