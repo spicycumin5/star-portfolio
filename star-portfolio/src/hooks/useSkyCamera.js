@@ -18,6 +18,9 @@ const INERTIA_STOP = 0.002 // units/ms below which inertia ends
 const SPRING_TAU = 120 // ms; rubber-band return to bounds
 const DRAG_SOFTNESS = 0.35 // how far past a bound a drag can stretch
 const DRAG_THRESHOLD = 4 // px before a press counts as a drag
+// Share of the sky that may still be below the fold when touch swipes start
+// panning it instead of scrolling the page (the page then finishes docking).
+const SWIPE_DOCK_SLACK = 0.15
 const WHEEL_TAU = 140 // ms; wheel panning eases toward its target by this
 const IDLE_AFTER = 4000 // ms without input before the sky starts to drift
 const IDLE_RAMP = 2000 // ms to reach full drift speed
@@ -65,7 +68,7 @@ export function useSkyCamera({
     stateRef.current = {
       cam: { x: initial.x, y: initial.y, zoom: initial.zoom ?? 1 },
       vel: { x: 0, y: 0 },
-      view: { cw: 1, ch: 1, vw: baseView, vh: baseView, scale: 1, docked: false, dockProgress: 0 },
+      view: { cw: 1, ch: 1, vw: baseView, vh: baseView, scale: 1, docked: false, swipeable: false, dockProgress: 0 },
       bounds: { minX: 0, maxX: 0, minY: 0, maxY: 0 },
       dirty: true,
       frame: null,
@@ -149,6 +152,9 @@ export function useSkyCamera({
       const rect = el.getBoundingClientRect()
       const ch = s.view.ch
       s.view.docked = rect.bottom <= window.innerHeight + 2
+      // Touch is more forgiving: a page left a little short of docked would
+      // otherwise keep taking swipes meant for the sky.
+      s.view.swipeable = rect.bottom <= window.innerHeight + ch * SWIPE_DOCK_SLACK
       s.view.dockProgress = clamp(1 - rect.top / ch, 0, 1)
     }
 
@@ -540,6 +546,16 @@ export function useSkyCamera({
           d.lastT = e.timeStamp
           return
         }
+        if (d.type === 'touch') {
+          // One swipe does one thing. Before the sky has (nearly) filled
+          // the screen, a vertical swipe is the page's: leave the camera be.
+          if (!s.view.swipeable && Math.abs(d.totalY) > Math.abs(d.totalX)) {
+            d.active = false
+            return
+          }
+          // After that it's the sky's; bring in whatever is still below.
+          if (s.view.swipeable && !s.view.docked) el.scrollIntoView({ block: 'end' })
+        }
         d.moved = true
         s.panCbs.forEach((cb) => cb())
         // Capture only once it's a real drag, so plain clicks on stars
@@ -555,15 +571,9 @@ export function useSkyCamera({
       d.raw.x -= dx / scale
       d.raw.y -= dy / scale
 
-      // On touch, pulling the sky down past its top edge while it fills
-      // the screen hands the overshoot to the page, so the hero above is
-      // reachable with a swipe.
-      if (d.type === 'touch' && s.view.docked && d.raw.y < minY && dy > 0) {
-        const overshootPx = (minY - d.raw.y) * scale
-        window.scrollBy(0, -overshootPx)
-        d.raw.y = minY
-      }
-
+      // Past an edge the sky only stretches and springs back; it never
+      // scrolls the page, which is too easy to do by accident on touch.
+      // (The "Top" button is the way back to the hero there.)
       s.cam.x = soft(d.raw.x, minX, maxX)
       s.cam.y = soft(d.raw.y, minY, maxY)
 
@@ -614,8 +624,9 @@ export function useSkyCamera({
         // Not captured — fine.
       }
       // A stale velocity (finger held still before lifting) shouldn't coast,
-      // and nothing coasts at all under reduced motion.
-      if (e.timeStamp - d.lastT > 80 || reducedMotion) {
+      // nor one the browser took over (pointercancel), and nothing coasts at
+      // all under reduced motion.
+      if (e.type === 'pointercancel' || e.timeStamp - d.lastT > 80 || reducedMotion) {
         s.vel.x = 0
         s.vel.y = 0
       }

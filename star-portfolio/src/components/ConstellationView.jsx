@@ -191,9 +191,9 @@ export default function ConstellationView({ works, activeFilter }) {
       const svg = svgRef.current
       const container = containerRef.current
       if (!svg || !container) return
-      const { vw, vh, scale, cw, ch, docked, dockProgress } = view
+      const { vw, vh, scale, cw, ch, swipeable, dockProgress } = view
 
-      container.classList.toggle(styles.docked, docked)
+      container.classList.toggle(styles.swipeable, swipeable)
       if (vignetteRef.current) vignetteRef.current.style.opacity = dockProgress
 
       // Scrolling the page also lands here, with the camera standing
@@ -696,6 +696,17 @@ export default function ConstellationView({ works, activeFilter }) {
           <span>{label.text}</span>
         </button>
       ))}
+
+      {/* Touch only: swipes here always move the sky, so leaving it for
+          the top of the page needs a control of its own. */}
+      <button
+        type="button"
+        className={`${styles.toTop} ${hovered && !canHover ? styles.zoomHidden : ''}`}
+        onClick={() => window.scrollTo({ top: 0 })}
+        aria-label="Back to top of page"
+      >
+        <span aria-hidden="true">↑</span> Top
+      </button>
 
       <div
         className={`${styles.zoom} ${hovered && !canHover ? styles.zoomHidden : ''}`}
