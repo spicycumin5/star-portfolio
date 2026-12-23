@@ -170,10 +170,9 @@ export default function Scope({
           </g>
         )}
 
-        {/* The edge: a hairline, and outside it a scale that useSlew turns
-            as the scope swings. */}
+        {/* The edge: a hairline, with a scale outside it. */}
         <circle r={RADIUS} className={styles.rim} />
-        <g ref={slew.ringRef}>
+        <g>
           {TICKS.map((deg) => (
             <line
               key={deg}

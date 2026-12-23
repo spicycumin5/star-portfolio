@@ -16,9 +16,9 @@ const FADE_OUT_MS = 650
 const MONTH_MS = 1700
 const LAST_MONTH_MS = 2600
 // Slew time grows with distance, within these bounds.
-const SLEW_MIN_MS = 900
-const SLEW_MAX_MS = 1800
-const slewMs = (dist) => Math.min(Math.max(dist * 12, SLEW_MIN_MS), SLEW_MAX_MS)
+const SLEW_MIN_MS = 1200
+const SLEW_MAX_MS = 2400
+const slewMs = (dist) => Math.min(Math.max(dist * 18, SLEW_MIN_MS), SLEW_MAX_MS)
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches

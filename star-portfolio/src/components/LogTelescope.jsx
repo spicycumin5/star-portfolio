@@ -7,8 +7,8 @@ import { goToSky, skyChart } from '../utils/sky'
 import styles from './LogTelescope.module.css'
 
 // Quick enough to keep up with someone reading down the log, slow enough
-// to be seen to move.
-const slewMs = (dist) => Math.min(Math.max(dist * 6, 260), 650)
+// to feel the weight of it.
+const slewMs = (dist) => Math.min(Math.max(dist * 14, 650), 1300)
 // Year collections turn through their monthly pieces at this pace.
 const MONTH_MS = 1900
 
