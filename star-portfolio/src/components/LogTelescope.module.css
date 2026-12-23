@@ -13,6 +13,13 @@
   /* Never so tall that the caption leaves the screen. */
   max-width: calc(100svh - 18rem);
   border-radius: 50%;
+  transition: opacity 0.25s;
+}
+
+/* Delayed, so moving one entry along doesn't flicker. */
+.waiting .lens {
+  opacity: 0.5;
+  transition-delay: 0.3s;
 }
 
 /* ── Pieces with no picture ──

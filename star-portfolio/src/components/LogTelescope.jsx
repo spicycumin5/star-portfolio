@@ -17,9 +17,10 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 /**
  * The telescope beside the log. It points at whichever entry is being
  * read, and the work itself comes up in the lens; pieces with no picture
- * show their line instead. Looking closer goes to the piece's own page.
+ * show their line instead. While the visitor is still passing entries by
+ * (`waiting`) it holds where it is, dimmed. Looking closer goes to the piece's own page.
  */
-export default function LogTelescope({ works, work, plates }) {
+export default function LogTelescope({ works, work, plates, waiting }) {
   const navigate = useNavigate()
   const reduceMotion = useMemo(prefersReducedMotion, [])
   const { layout, catalog } = skyChart(works)
@@ -64,7 +65,7 @@ export default function LogTelescope({ works, work, plates }) {
 
   return (
     <figure
-      className={styles.telescope}
+      className={`${styles.telescope} ${waiting ? styles.waiting : ''}`}
       style={{ '--cat-color': colorForCategory(work.category) }}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}

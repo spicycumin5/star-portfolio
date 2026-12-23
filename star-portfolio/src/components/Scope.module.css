@@ -32,7 +32,7 @@
 
 /* ── Finding focus ──
    The image arrives soft and a touch large, runs just past sharp, and
-   settles. Only now and then: useSlew decides when, and how soft (--blur).
+   settles. Only on a new constellation: useSlew says when, and how soft.
    Otherwise it simply fades in. */
 .focus,
 .parting {
@@ -210,6 +210,21 @@
 }
 
 /* ── The edge ── */
+/* The view softens into the night before it reaches the line, eased so
+   there's no visible start to the fade. */
+.clear .view {
+  --soft-edge: radial-gradient(
+    closest-side,
+    #000 80%,
+    rgba(0, 0, 0, 0.88) 86%,
+    rgba(0, 0, 0, 0.5) 92.5%,
+    rgba(0, 0, 0, 0.14) 97.5%,
+    transparent
+  );
+  -webkit-mask-image: var(--soft-edge);
+  mask-image: var(--soft-edge);
+}
+
 .rim {
   fill: none;
   stroke: var(--gold-dim);

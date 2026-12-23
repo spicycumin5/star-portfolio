@@ -42,13 +42,20 @@ export default function WorkLogList({ works }) {
   const items = groups.flatMap((g) => g.items)
   const reading = useReadingEntry(logRef, items)
   const active = items.find((w) => w.id === reading.id) ?? items[0]
+  // What the telescope is on: the same, once the visitor slows down.
+  const observed = items.find((w) => w.id === reading.lingerId) ?? active
 
   if (!active) return null
 
   return (
     <div className={styles.log} ref={logRef}>
       <aside className={styles.scopeCol} aria-label="Telescope">
-        <LogTelescope works={WORKS} work={active} plates={platesOf(active)} />
+        <LogTelescope
+          works={WORKS}
+          work={observed}
+          plates={platesOf(observed)}
+          waiting={observed !== active}
+        />
       </aside>
 
       <div className={styles.sections}>

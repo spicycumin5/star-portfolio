@@ -6,10 +6,9 @@ const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 /
 
 // How far the scale turns per sky unit of travel.
 const RING_TURN = 2.2 // degrees
-// Pulling the image into focus is a treat, not a toll: only on reaching a
-// different constellation, and not again for a while. How soft it arrives
-// (as % of the lens) goes by the length of the swing.
-const REFOCUS_EVERY = 20000 // ms
+// The image is pulled into focus only on reaching a different
+// constellation. How soft it arrives (as % of the lens) goes by the length
+// of the swing.
 const BLUR_MIN = 1.4
 const BLUR_MAX = 3.6
 
@@ -26,7 +25,7 @@ export function useSlew(star, duration, reduceMotion) {
   // very first render.
   const [arrived, setArrived] = useState(null)
   const [blur, setBlur] = useState(0)
-  const focusRef = useRef({ category: null, at: -Infinity })
+  const categoryRef = useRef(null)
   const ringRef = useRef(null)
   const ringAngle = useRef(0)
   const raRef = useRef(null)
@@ -71,10 +70,9 @@ export function useSlew(star, duration, reduceMotion) {
       point(from.x + (star.x - from.x) * k, from.y + (star.y - from.y) * k)
       if (k < 1) raf = requestAnimationFrame(step)
       else {
-        const last = focusRef.current
         const { category } = star.work
-        const refocus = category !== last.category && t - last.at > REFOCUS_EVERY
-        focusRef.current = { category, at: refocus ? t : last.at }
+        const refocus = category !== categoryRef.current
+        categoryRef.current = category
         setBlur(refocus ? Math.min(BLUR_MIN + dist * 0.025, BLUR_MAX) : 0)
         setArrived(star)
       }
