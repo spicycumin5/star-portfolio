@@ -1,0 +1,170 @@
+.telescope {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.lens {
+  position: relative;
+  display: block;
+  width: 100%;
+  /* Never so tall that the caption leaves the screen. */
+  max-width: calc(100svh - 18rem);
+  border-radius: 50%;
+}
+
+.lens svg {
+  transition: filter 0.4s;
+}
+
+.lens:hover svg {
+  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--cat-color) 30%, transparent));
+}
+
+/* ── Pieces with no picture ──
+   Their line, written over the star. */
+.line {
+  position: absolute;
+  inset: 12%;
+  display: grid;
+  place-items: center;
+  padding: 11%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(17, 14, 28, 0.94) 62%, transparent);
+  opacity: 0;
+}
+
+.lineVisible {
+  opacity: 1;
+  transition: opacity 0.35s;
+}
+
+.line > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+  overflow: hidden;
+  font-family: var(--ff-serif);
+  font-size: 1.15rem;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--text);
+}
+
+/* ── Readout ── */
+.caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+}
+
+.designation {
+  font-family: var(--ff-mono);
+  font-size: 0.75rem;
+  color: var(--cat-color);
+}
+
+/* Always two lines tall, so the readout doesn't jump between entries. */
+.title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-family: var(--ff-serif);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1rem;
+  font-family: var(--ff-mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.5rem;
+}
+
+.action {
+  min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--ff-sans);
+  font-size: 0.85rem;
+  color: var(--gold);
+  transition: color 0.2s;
+}
+
+.action:hover {
+  color: var(--text);
+}
+
+.locate {
+  color: var(--muted);
+}
+
+@media (max-width: 1000px) {
+  .line > span {
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+}
+
+/* Phones: lens on the left, readout beside it, so the pair stays short
+   enough to leave the log most of the screen. */
+@media (max-width: 700px) {
+  .telescope {
+    flex-direction: row;
+    gap: 1rem;
+  }
+
+  .lens {
+    flex: none;
+    width: min(46vw, 30svh);
+    min-width: 8rem;
+  }
+
+  .line > span {
+    font-size: 0.7rem;
+    line-height: 1.35;
+    -webkit-line-clamp: 6;
+  }
+
+  .caption {
+    flex: 1;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .title {
+    font-size: 1.05rem;
+    text-wrap: wrap;
+  }
+
+  .readout {
+    display: none;
+  }
+
+  .actions {
+    justify-content: flex-start;
+  }
+
+  .action {
+    min-height: 2.25rem;
+  }
+}

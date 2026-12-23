@@ -35,6 +35,19 @@ export function getVideoEmbedUrl(url) {
   return null
 }
 
+// A still for a YouTube link (other hosts have no predictable address).
+// It's 4:3 with bars above and below, which a 2:1 crop trims off.
+export function getVideoThumbUrl(url) {
+  const id = getVideoEmbedUrl(url)?.match(/youtube\.com\/embed\/([\w-]+)/)?.[1]
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null
+}
+
+// The player for an open.spotify.com link: an album, track or playlist.
+export function getSpotifyEmbedUrl(url) {
+  if (getSourceHost(url) !== 'open.spotify.com') return null
+  return `https://open.spotify.com/embed${new URL(url).pathname}`
+}
+
 // Bare hostname for captioning a link, e.g. "kyumin.substack.com".
 export function getSourceHost(url) {
   if (!url) return null

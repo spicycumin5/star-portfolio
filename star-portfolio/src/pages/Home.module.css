@@ -467,12 +467,12 @@
   .hero {
     padding: 5rem 2rem 3.5rem;
   }
-  .toolbar {
-    padding-left: 2rem;
-    padding-right: 2rem;
+  .toolbar,
+  .content {
+    --side-inset: 2rem;
   }
   .content {
-    padding: 3.5rem 2rem 5rem;
+    padding-bottom: 5rem;
   }
 }
 
@@ -502,12 +502,13 @@
 }
 
 @media (max-width: 600px) {
-  .toolbar {
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
+  .toolbar,
+  .content {
+    --side-inset: 1.5rem;
   }
   .content {
-    padding: 3rem 1.5rem 4rem;
+    padding-top: 3rem;
+    padding-bottom: 4rem;
   }
 }
 /* While the constellation dives into a clicked star, the rest of the

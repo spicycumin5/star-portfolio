@@ -1,0 +1,120 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import Scope, { colorForCategory } from './Scope'
+import { useSlew } from '../hooks/useSlew'
+import { goToSky, skyChart } from '../utils/sky'
+import styles from './LogTelescope.module.css'
+
+// Quick enough to keep up with someone reading down the log, slow enough
+// to be seen to move.
+const slewMs = (dist) => Math.min(Math.max(dist * 6, 260), 650)
+// Year collections turn through their monthly pieces at this pace.
+const MONTH_MS = 1900
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/**
+ * The telescope beside the log. It points at whichever entry is being
+ * read, and the work itself comes up in the lens; pieces with no picture
+ * show their line instead. Looking closer (`linkTo`) opens the quick look.
+ */
+export default function LogTelescope({ works, work, plates, still, linkTo }) {
+  const navigate = useNavigate()
+  const reduceMotion = useMemo(prefersReducedMotion, [])
+  const { layout, catalog } = skyChart(works)
+  const star = layout.stars.find((s) => s.work === work)
+  const entry = catalog.get(work.id)
+
+  const slew = useSlew(star, slewMs, reduceMotion)
+  const [month, setMonth] = useState({ work, index: 0 })
+  const [hovering, setHovering] = useState(false)
+  const [loaded, setLoaded] = useState(null)
+
+  // Belongs to one work: a new one starts from its first plate.
+  const plateIndex = month.work === work ? month.index % plates.length : 0
+  const plate = plates[plateIndex]
+  const ready = Boolean(plate.image) && loaded === plate.image
+  const exposed = slew.settled && ready
+
+  // Fetched only once the scope comes to rest, so running down the log
+  // doesn't load every image it passes.
+  useEffect(() => {
+    if (!slew.settled || !plate.image) return undefined
+    const img = new Image()
+    img.onload = () => setLoaded(plate.image)
+    img.src = plate.image
+    return () => {
+      img.onload = null
+    }
+  }, [slew.settled, plate.image])
+
+  const paused = still || hovering || reduceMotion
+  useEffect(() => {
+    if (!exposed || paused || plates.length < 2) return undefined
+    const id = setTimeout(() => setMonth({ work, index: plateIndex + 1 }), MONTH_MS)
+    return () => clearTimeout(id)
+  }, [exposed, paused, plates.length, plateIndex, work])
+
+  const months = plates[0].month ? work.months.map((m) => Boolean(m.image)) : null
+  const link = linkTo(plate)
+
+  return (
+    <figure
+      className={styles.telescope}
+      style={{ '--cat-color': colorForCategory(work.category) }}
+      onMouseEnter={() => setHovering(true)}
+      onMouseLeave={() => setHovering(false)}
+    >
+      {/* The whole lens is a pointer target; "Look closer" below is the
+          keyboard stop. */}
+      <Link {...link} className={styles.lens} tabIndex={-1} aria-hidden="true">
+        <Scope
+          layout={layout}
+          slew={slew}
+          category={work.category}
+          plates={plate.image ? plates : []}
+          plateIndex={plateIndex}
+          exposed={exposed}
+          monthSlots={months}
+          clear
+        />
+        {!plate.image && work.desc && (
+          <span className={`${styles.line} ${slew.settled ? styles.lineVisible : ''}`}>
+            <span>{work.desc}</span>
+          </span>
+        )}
+      </Link>
+
+      <figcaption className={styles.caption}>
+        <span className={styles.designation}>{entry?.designation}</span>
+        <span className={styles.title}>{plate.title}</span>
+        {entry && (
+          <span className={styles.readout}>
+            <span>
+              {entry.ra.h}h {entry.ra.m}m
+            </span>
+            <span>
+              {entry.dec.sign}
+              {entry.dec.d}° {entry.dec.m}′
+            </span>
+            <span>mag {entry.magnitude}</span>
+          </span>
+        )}
+        <span className={styles.actions}>
+          <Link {...link} className={styles.action}>
+            Look closer
+          </Link>
+          {star && (
+            <button
+              type="button"
+              className={`${styles.action} ${styles.locate}`}
+              onClick={() => goToSky(navigate, { x: star.x, y: star.y, zoom: 1.25, focusId: work.id })}
+            >
+              Find in sky
+            </button>
+          )}
+        </span>
+      </figcaption>
+    </figure>
+  )
+}

@@ -97,6 +97,8 @@ export default function Home() {
   // touch screens, so that's still the fallback default there.
   const [view, setView] = useState(() => {
     if (typeof window === 'undefined') return 'constellation'
+    // A link to one piece (?plate=) opens over the log.
+    if (searchParams.has('plate')) return 'log'
     const saved = sessionStorage.getItem('homeView')
     if (saved === 'log' || saved === 'constellation') return saved
     return window.innerWidth < 700 ? 'log' : 'constellation'

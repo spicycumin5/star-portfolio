@@ -1,0 +1,305 @@
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 2.5rem;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+
+.dialog[open] {
+  display: grid;
+  place-items: center;
+}
+
+.dialog::backdrop {
+  background: rgba(10, 8, 17, 0.86);
+  animation: fade 0.25s ease-out;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 76rem;
+  max-height: 100%;
+  min-height: 0;
+  background: var(--deep);
+  border: 1px solid var(--rim);
+  border-radius: 4px;
+  overflow: hidden;
+  animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Controls ── */
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--rim);
+}
+
+.control {
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  font-size: 1.05rem;
+  color: var(--text);
+  border-radius: 2px;
+  transition: color 0.2s, background 0.2s;
+}
+
+.control:hover {
+  color: var(--gold);
+  background: var(--gold-glow);
+}
+
+.control:focus-visible {
+  outline-offset: -3px;
+}
+
+.close {
+  margin-left: auto;
+}
+
+.count {
+  min-width: 5.5rem;
+  text-align: center;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* ── The piece ── */
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Sideways swipes turn to the next piece, not back in the browser. */
+  touch-action: pan-y pinch-zoom;
+}
+
+.piece {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(17rem, 1fr);
+  animation: fade 0.25s ease-out;
+}
+
+/* Sized to stay put while flipping between pieces of different shapes. */
+.visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  height: min(44rem, calc(100dvh - 9rem));
+  padding: 1.5rem;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+/* Never enlarged past its own size: some early pieces are small. */
+.image {
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 2px;
+}
+
+.video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: none;
+}
+
+.epigraph {
+  max-width: 30rem;
+  padding: 1rem;
+  font-family: var(--ff-serif);
+  font-size: clamp(1.35rem, 2.4vw, 2rem);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.shots {
+  flex: none;
+  display: flex;
+  gap: 0.5rem;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  padding: 3px;
+}
+
+.shot {
+  flex: none;
+  width: 4.5rem;
+  height: 3rem;
+  border-radius: 2px;
+  overflow: hidden;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.shot:hover,
+.shot[aria-pressed='true'] {
+  opacity: 1;
+}
+
+.shot[aria-pressed='true'] {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ── The note beside it ── */
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 2rem;
+}
+
+.kind {
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+
+.kind::first-letter {
+  text-transform: uppercase;
+}
+
+.year {
+  margin-left: 0.4rem;
+  color: var(--muted);
+}
+
+.title {
+  font-family: var(--ff-serif);
+  font-weight: 500;
+  font-size: clamp(1.6rem, 2.4vw, 2.2rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.desc {
+  font-size: 1.02rem;
+  line-height: 1.65;
+}
+
+.body {
+  font-size: 0.92rem;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.audio {
+  width: 100%;
+  height: 152px;
+  border: none;
+  border-radius: 12px;
+  color-scheme: normal;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 0.5rem;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: 0.9rem;
+  transition: background 0.2s, color 0.2s;
+}
+
+.primary {
+  padding: 0 1.1rem;
+  color: var(--midnight);
+  background: var(--gold);
+  border-radius: 2px;
+}
+
+.primary:hover {
+  background: var(--text);
+}
+
+.secondary {
+  color: var(--gold);
+}
+
+.secondary:hover {
+  color: var(--text);
+}
+
+/* Narrow: the whole screen, picture on top, controls within thumb reach. */
+@media (max-width: 800px) {
+  .dialog {
+    padding: 0;
+  }
+
+  .panel {
+    height: 100%;
+    flex-direction: column-reverse;
+    border: none;
+    border-radius: 0;
+  }
+
+  .bar {
+    border-bottom: none;
+    border-top: 1px solid var(--rim);
+    padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
+  }
+
+  .piece {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .visual {
+    height: auto;
+    min-height: min(100vw, 55dvh);
+    padding: 1rem;
+  }
+
+  .image {
+    max-height: 60dvh;
+  }
+
+  .notes {
+    padding: 1.5rem 1.25rem 2rem;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
